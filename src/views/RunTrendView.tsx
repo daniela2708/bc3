@@ -26,7 +26,7 @@ export default function RunTrendView() {
   const pg = useMemo(() => {
     if (state.pg >= 0) return state.pg;
     if (state.item >= 0) return ITEMS[state.item].pg;
-    const nothingPicked = state.dept < 0 && state.cat < 0 && state.sub < 0 && !state.vb && state.codes.length === 0 && state.event < 0;
+    const nothingPicked = state.cm < 0 && state.dept < 0 && state.cat < 0 && state.sub < 0 && !state.vb && state.codes.length === 0 && state.event < 0;
     if (nothingPicked) return DEFAULT_PG;
     const counts = new Map<number, number>();
     for (const e of scope.events) counts.set(EVENTS[e].pg, (counts.get(EVENTS[e].pg) ?? 0) + 1);

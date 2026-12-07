@@ -45,6 +45,13 @@ export function useFilters(): FilterApi {
 export const actions = {
   tab: (tab: TabId) => (s: FilterState): FilterState => ({ ...s, tab, sel: -1, event: -1, promoType: 'all' }),
   time: (patch: Partial<TimeSel>) => (s: FilterState): FilterState => ({ ...s, time: { ...effectiveTime(s), ...patch }, sel: -1, event: -1 }),
+  /** Category manager: keeps the product filters that belong to that manager, clears the rest. */
+  cm: (cm: number) => (s: FilterState): FilterState => {
+    const keep = cm < 0 || s.cat < 0 || CATS[s.cat].cm === cm;
+    const keepItem = keep && (cm < 0 || s.item < 0 || CATS[ITEMS[s.item].cat].cm === cm);
+    const keepPg = keep && (cm < 0 || s.pg < 0 || CATS[PRICE_GROUPS[s.pg].cat].cm === cm);
+    return { ...s, cm, cat: keep ? s.cat : -1, sub: keep ? s.sub : -1, pg: keepPg ? s.pg : -1, item: keepItem ? s.item : -1, codes: cm < 0 ? s.codes : s.codes.filter((i) => CATS[ITEMS[i].cat].cm === cm), sel: -1, event: -1 };
+  },
   dept: (dept: number) => (s: FilterState): FilterState => ({ ...s, dept, cat: -1, sub: -1, pg: -1, item: -1, sel: -1, event: -1 }),
   cat: (cat: number) => (s: FilterState): FilterState => ({ ...s, cat, dept: cat >= 0 ? CATS[cat].dept : s.dept, sub: -1, pg: -1, item: -1, sel: -1, event: -1 }),
   sub: (sub: number) => (s: FilterState): FilterState => ({ ...s, sub, pg: -1, item: -1, sel: -1, event: -1 }),

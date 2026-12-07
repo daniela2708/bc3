@@ -48,6 +48,7 @@ The seventh view of the workbook, **Promo Funding**, is out of this dashboard be
 ### Rules used everywhere
 
 - **Price group first** (Item Group / Price Association): every table starts at the price group (one row per event), drills down to SKU Number and rolls up to Subcategory / Category / Department. Clorox Clean-Up and Clorox Wipes are separate price groups. Whether the price association table keeps history is pending (#13).
+- **Category manager filter** (Product row, every view, kept in the URL as `cm`): only the categories, price groups and promotions of that manager; the Category and Price Group lists narrow to them. Category managers are fictional labels in the dummy data, one per category (`CATEGORY_MANAGERS` in `src/data/products.ts`).
 - **Tables sort by any column**: every sortable header shows ↕ (↑ or ↓ on the active one); click once for descending, again for ascending. Every chart (Table view) and every table has an Excel export.
 - **Only Net Incremental GM $** (with all vendor funding) anywhere in the prototype: the Incremental GM $ tiles, columns and run rows were removed from every view; it remains an internal input of Net Incremental GM $ (whether a version with and without cannibalization is needed is still open).
 - **Gross Sales and Net Customer Sales** are shown separately. The **Sales basis** control (default **Net Customer**) sets the sales used for Promo Sales $, baseline, lift, incremental and margin.
@@ -325,7 +326,7 @@ scripts/set-access-password.mjs   writes the password hash to .env.local
 
 - No secrets, passwords or keys in the code or the repository; `.env*` files are ignored (except `.env.example`, which has no value).
 - No `eval`, `new Function`, `innerHTML` or `dangerouslySetInnerHTML`; all text renders through React.
-- Every input is validated and length-capped: URL parameters (unknown values fall back to defaults; only `pl=0` turns price group links off, `tab=funding` is not a tab and opens the default tab, and the old funding filter parameters are ignored; queries over 2,000 characters are ignored), typed dates, search text, the password (200 characters) and the pasted UPC list (4,000 characters, 200 codes, digits only with a valid check digit). The pasted list is never put in the URL.
+- Every input is validated and length-capped: URL parameters (unknown values fall back to defaults; only `pl=0` turns price group links off; `cm` must be a valid category manager index, `tab=funding` is not a tab and opens the default tab, and the old funding filter parameters are ignored; queries over 2,000 characters are ignored), typed dates, search text, the password (200 characters) and the pasted UPC list (4,000 characters, 200 codes, digits only with a valid check digit). The pasted list is never put in the URL.
 - Excel export uses UC2's own dependency-free writer (`src/lib/xlsx.ts`, no npm package); exports guard against spreadsheet formula injection (from UC2).
 - No internal URLs in the code: the KPI definitions dialog names the requirements workbook (`UC3_KPIs_Definitions_and_Mapping.xlsx`) without linking to its internal location.
 - Errors show a generic message; details go to the browser console only.

@@ -1,6 +1,6 @@
 import { ClipboardList, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ITEM_BY_CODE, ITEMS, PRICE_GROUPS, SUBS } from '../data/products';
+import { CATS, ITEM_BY_CODE, ITEMS, PRICE_GROUPS, SUBS } from '../data/products';
 import { expandCodes } from '../lib/selectors';
 import { parseCodeList, PASTE_MAX_CHARS, PASTE_MAX_CODES } from '../lib/upc';
 import { Select } from './Select';
@@ -14,6 +14,7 @@ import { Field } from './ui';
 export function PriceGroupPicker({
   pg,
   codes,
+  cm = -1,
   dept,
   cat,
   sub,
@@ -24,6 +25,8 @@ export function PriceGroupPicker({
 }: {
   pg: number;
   codes: number[];
+  /** Category manager filter (-1 = all): only that manager's price groups are listed. */
+  cm?: number;
   dept: number;
   cat: number;
   sub: number;
@@ -51,7 +54,7 @@ export function PriceGroupPicker({
     };
   }, [open]);
 
-  const options = PRICE_GROUPS.filter((p) => (sub < 0 || p.sub === sub) && (cat < 0 || p.cat === cat) && (dept < 0 || p.dept === dept));
+  const options = PRICE_GROUPS.filter((p) => (cm < 0 || CATS[p.cat].cm === cm) && (sub < 0 || p.sub === sub) && (cat < 0 || p.cat === cat) && (dept < 0 || p.dept === dept));
   const apply = () => {
     const parsed = parseCodeList(text);
     const found: number[] = [];

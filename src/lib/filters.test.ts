@@ -3,7 +3,8 @@ import { AD_WEEK, AD_WEEK_RULE, AS_OF_DAY, adWeekEnd, adWeekOfDay, adWeekStart, 
 import { baselineWeeksFor, effectiveBaseline, PROPOSED_BASELINE_BY_TYPE, viewBaselineDefault } from './baseline';
 import { EVENTS } from '../data/promos';
 import { CATEGORY_MANAGERS, CATS, ITEMS, PRICE_GROUPS } from '../data/products';
-import { BASE_TIME, DEFAULT_STATE, fromQuery, NOT_IN_VIEW, offReason, periodControlLabel, rangeHint, resolveTime, ROLLING_OPTS, rollingLabel, TABS, toQuery, usesFilter, type FilterState } from './filters';
+import { BASE_TIME, categoriesOf, DEFAULT_STATE, fromQuery, NOT_IN_VIEW, offReason, periodControlLabel, rangeHint, resolveTime, ROLLING_OPTS, rollingLabel, TABS, toQuery, usesFilter, type FilterState } from './filters';
+import { actions } from './filterStore';
 import { expandCodes, getScope, itemMaskOf, storeShareOf } from './selectors';
 
 const state = (patch: Partial<FilterState>): FilterState => ({ ...structuredClone(DEFAULT_STATE), ...patch });
@@ -234,6 +235,32 @@ describe('scope', () => {
     expect(new Set(sc.events.map((e) => EVENTS[e].type)).size).toBe(new Set(EVENTS.map((e) => e.type)).size);
     expect(CATS.every((c) => c.cm >= 0 && c.cm < CATEGORY_MANAGERS.length)).toBe(true);
     expect(new Set(CATS.map((c) => c.cm)).size).toBe(CATEGORY_MANAGERS.length);
+  });
+  it('F2 · category manager: only that manager\'s items and events, in every product view', () => {
+    const cm = CATS[0].cm;
+    for (const tab of TABS.map((t) => t.id)) expect(usesFilter(tab, 'cm'), tab).toBe(true);
+    const mask = itemMaskOf(state({ tab: 'scorecard', cm }))!;
+    expect(ITEMS.every((i) => (mask[i.idx] === 1) === (CATS[i.cat].cm === cm))).toBe(true);
+    const sc = getScope(state({ tab: 'scorecard', cm, time: { ...BASE_TIME, mode: 'all' as const } }));
+    expect(sc.events.length).toBeGreaterThan(0);
+    expect(sc.events.every((e) => CATS[PRICE_GROUPS[EVENTS[e].pg].cat].cm === cm)).toBe(true);
+    expect(categoriesOf(-1, cm).every((c) => c.cm === cm)).toBe(true);
+  });
+  it('F2 · picking a category manager keeps its own category and clears another manager\'s', () => {
+    const mine = CATS[0];
+    const other = CATS.find((c) => c.cm !== mine.cm)!;
+    expect(actions.cm(mine.cm)(state({ cat: mine.idx })).cat).toBe(mine.idx);
+    const s2 = actions.cm(mine.cm)(state({ cat: other.idx, sub: other.subs[0] }));
+    expect([s2.cat, s2.sub, s2.cm]).toEqual([-1, -1, mine.cm]);
+    expect(actions.cm(-1)(state({ cm: 2, cat: other.idx })).cat).toBe(other.idx);
+  });
+  it('F2 · category manager in the URL: round trip; invalid values and categories of another manager are dropped', () => {
+    expect(fromQuery(toQuery(state({ cm: 2 })), EVENTS.length).cm).toBe(2);
+    expect(toQuery(state({}))).not.toMatch(/(^|&)cm=/);
+    for (const v of ['-1', '99', 'x', '1.5', '<b>']) expect(fromQuery(`cm=${encodeURIComponent(v)}`, EVENTS.length).cm).toBe(-1);
+    const other = CATS.find((c) => c.cm !== CATS[0].cm)!;
+    expect(fromQuery(`cm=${CATS[0].cm}&cat=${other.idx}`, EVENTS.length).cat).toBe(-1);
+    expect(fromQuery(`cm=${CATS[0].cm}&cat=${CATS[0].idx}`, EVENTS.length).cat).toBe(CATS[0].idx);
   });
   it('an empty pasted list filters nothing', () => {
     expect(itemMaskOf(state({ codes: [] }))).toBeNull();

@@ -92,7 +92,10 @@ async function main() {
     if (m.id && pending.has(m.id)) {
       pending.get(m.id)(m);
       pending.delete(m.id);
-    } else if (m.method === 'Runtime.exceptionThrown') errors.push(`${m.params.exceptionDetails.url ?? ''} ${m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text}`);
+    } else if (m.method === 'Runtime.exceptionThrown') {
+      // Exceptions thrown by browser extensions (chrome-extension:// content scripts) are not the app's.
+      if (!(m.params.exceptionDetails.url ?? '').startsWith('chrome-extension://')) errors.push(`${m.params.exceptionDetails.url ?? ''} ${m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text}`);
+    }
     else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
     // Browser log entries count only when they come from the app's own origin (CSP violations, failed requests).
     else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && (m.params.entry.url ?? '').startsWith(appOrigin)) errors.push(`${m.params.entry.source}: ${m.params.entry.text}`);
@@ -827,6 +830,23 @@ async function main() {
     'Category Incremental GM $ tooltip: "Category level, before vendor funding. Whether to include funding is pending (#7)." with #7 once',
     catGmTitle.startsWith('Category level, before vendor funding. Whether to include funding is pending (#7).') && (catGmTitle.match(/#7/g) ?? []).length === 1,
     catGmTitle,
+  );
+
+  // F2: Category manager filter (Product row), kept in the URL; the Scorecard lists only that manager's promotions.
+  await send('Page.navigate', { url: `${base}/?tab=scorecard&tm=all` });
+  await until(`document.querySelectorAll('.scorecard-card table.hier tbody tr').length > 10`, 'Scorecard rows (F2)', 30000);
+  const cmSelect = `[...document.querySelectorAll('.field')].find((f) => f.querySelector('.field-label')?.textContent.trim().startsWith('Category manager'))?.querySelector('select')`;
+  const cmPick = await evaluate(`(() => { const s = ${cmSelect}; const o = s.options[2]; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, o.value); s.dispatchEvent(new Event('change', { bubbles: true })); return o.textContent; })()`);
+  await until(`/(^|[?&])cm=1(&|$)/.test(location.search)`, 'cm in the URL');
+  await sleep(200);
+  const cmRows = await evaluate(`[...document.querySelectorAll('.scorecard-card tbody tr:not(.total-row)')].map((r) => r.children[1]?.textContent)`);
+  await send('Page.navigate', { url: `${base}/?tab=history&cm=1` });
+  await until(`!!document.querySelector('#section-title')`, 'Promo History with cm');
+  const cmKept = await evaluate(`${cmSelect}?.value`);
+  check(
+    'Category manager filter: picking one keeps only its promotions in the Scorecard, writes cm= to the URL and applies in other views',
+    cmRows.length > 0 && cmRows.every((t) => t === cmPick) && cmKept === '1',
+    JSON.stringify({ cmPick, rows: cmRows.length, distinct: [...new Set(cmRows)], cmKept }),
   );
 
   // SC1: Scorecard, every column sorts; grouped by category manager.

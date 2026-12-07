@@ -30,7 +30,7 @@ import {
   yearSpan,
   type HolidayId,
 } from '../data/calendar';
-import { BRANDS, CATS, DEPTS, ITEMS, PRICE_GROUPS, SUBS, VENDORS } from '../data/products';
+import { CATEGORY_MANAGERS, BRANDS, CATS, DEPTS, ITEMS, PRICE_GROUPS, SUBS, VENDORS } from '../data/products';
 import { AD_TYPES, DEPTH_BANDS, PROMO_TYPES, type AdType, type DepthBand, type PromoType } from '../data/promos';
 import { DISTRICTS, STORE_BY_ID, STORES } from '../data/stores';
 import { BASELINE_WEEKS, type BaselineWeeks } from './kpis';
@@ -64,6 +64,7 @@ export const TABS: { id: TabId; label: string }[] = [
 ];
 
 export type FilterKey =
+  | 'cm'
   | 'dept'
   | 'cat'
   | 'sub'
@@ -79,13 +80,13 @@ export type FilterKey =
 
 /** Filters listed in the requirements workbook for each view. Anything else is greyed out there. */
 const VIEW_FILTERS: Record<TabId, FilterKey[]> = {
-  hotbuy: ['dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'event', 'location'],
-  other: ['dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'event'],
-  post: ['dept', 'cat', 'sub', 'item', 'vb', 'promoType', 'event'],
-  trend: ['dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'event'],
-  history: ['dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'adType', 'depthBand', 'holiday'],
-  shopper: ['dept', 'cat', 'sub', 'pg', 'item', 'promoType', 'event'],
-  scorecard: ['dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'event'],
+  hotbuy: ['cm', 'dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'event', 'location'],
+  other: ['cm', 'dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'event'],
+  post: ['cm', 'dept', 'cat', 'sub', 'item', 'vb', 'promoType', 'event'],
+  trend: ['cm', 'dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'event'],
+  history: ['cm', 'dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'adType', 'depthBand', 'holiday'],
+  shopper: ['cm', 'dept', 'cat', 'sub', 'pg', 'item', 'promoType', 'event'],
+  scorecard: ['cm', 'dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'event'],
 };
 export const NOT_IN_VIEW = 'Not a filter for this view in the requirements workbook.';
 
@@ -299,6 +300,8 @@ export interface FilterState {
   tab: TabId;
   /** null = the view's default period (user has not touched the time filter). */
   time: TimeSel | null;
+  /** Category manager (index in CATEGORY_MANAGERS, fictional in the dummy data); -1 = all. */
+  cm: number;
   dept: number;
   cat: number;
   sub: number;
@@ -337,6 +340,7 @@ export interface FilterState {
 export const DEFAULT_STATE: FilterState = {
   tab: 'hotbuy',
   time: null,
+  cm: -1,
   dept: -1,
   cat: -1,
   sub: -1,
@@ -375,8 +379,8 @@ export function promoTypesFor(tab: TabId): PromoType[] {
   return PROMO_TYPES.map((t) => t.id);
 }
 
-export function categoriesOf(dept: number) {
-  return dept < 0 ? CATS : CATS.filter((c) => c.dept === dept);
+export function categoriesOf(dept: number, cm = -1) {
+  return CATS.filter((c) => (dept < 0 || c.dept === dept) && (cm < 0 || c.cm === cm));
 }
 export function subcategoriesOf(cat: number) {
   return cat < 0 ? [] : SUBS.filter((s) => s.cat === cat);
@@ -469,6 +473,7 @@ export function toQuery(s: FilterState): string {
       p.set('to', isoFromDay(t.to));
     }
   }
+  if (s.cm >= 0) p.set('cm', String(s.cm));
   if (s.dept >= 0) p.set('dept', String(s.dept));
   if (s.cat >= 0) p.set('cat', String(s.cat));
   if (s.sub >= 0) p.set('sub', String(s.sub));
@@ -521,9 +526,10 @@ export function fromQuery(query: string, eventCount: number): FilterState {
     t.to = dayParam(p.get('to')) ?? t.to;
     s.time = t;
   }
+  s.cm = intIn(p.get('cm'), 0, CATEGORY_MANAGERS.length - 1) ?? -1;
   s.dept = intIn(p.get('dept'), 0, DEPTS.length - 1) ?? -1;
   const cat = intIn(p.get('cat'), 0, CATS.length - 1);
-  if (cat !== undefined && (s.dept < 0 || CATS[cat].dept === s.dept)) {
+  if (cat !== undefined && (s.dept < 0 || CATS[cat].dept === s.dept) && (s.cm < 0 || CATS[cat].cm === s.cm)) {
     s.cat = cat;
     s.dept = CATS[cat].dept;
   }

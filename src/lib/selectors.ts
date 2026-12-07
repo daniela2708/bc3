@@ -2,7 +2,7 @@
  * Scope: which events and items the current filters select, and the context the metrics need. Filters that a
  * view does not use (greyed out) are ignored here, so a hidden filter can never change a number.
  */
-import { DEPTS, ITEMS, PRICE_GROUPS } from '../data/products';
+import { CATS, DEPTS, ITEMS, PRICE_GROUPS } from '../data/products';
 import { depthBandOf, EVENTS, type PromoType } from '../data/promos';
 import { STORES } from '../data/stores';
 import { STORE_SHARE } from '../data/generate';
@@ -33,18 +33,20 @@ export function expandCodes(codes: number[], pgLinks: boolean): number[] {
 /** Items that pass the product filters, or null when none of them is set. */
 export function itemMaskOf(s: FilterState): Uint8Array | null {
   const on = (k: Parameters<typeof usesFilter>[1]) => usesFilter(s.tab, k);
+  const cm = on('cm') ? s.cm : -1;
   const dept = on('dept') ? s.dept : -1;
   const cat = on('cat') ? s.cat : -1;
   const sub = on('sub') ? s.sub : -1;
   const item = on('item') ? s.item : -1;
   const vb = on('vb') ? s.vb : '';
   const codes = on('pg') ? s.codes : [];
-  if (dept < 0 && cat < 0 && sub < 0 && item < 0 && !vb && codes.length === 0) return null;
+  if (cm < 0 && dept < 0 && cat < 0 && sub < 0 && item < 0 && !vb && codes.length === 0) return null;
   const codeSet = new Set(expandCodes(codes, s.pgLinks));
   // SKU Number follows the same toggle: one UPC / SKU brings in its whole price group (prototype review).
   const itemSet = item >= 0 ? new Set(expandCodes([item], s.pgLinks)) : null;
   const mask = new Uint8Array(ITEMS.length);
   for (const it of ITEMS) {
+    if (cm >= 0 && CATS[it.cat].cm !== cm) continue;
     if (dept >= 0 && it.dept !== dept) continue;
     if (cat >= 0 && it.cat !== cat) continue;
     if (sub >= 0 && it.sub !== sub) continue;

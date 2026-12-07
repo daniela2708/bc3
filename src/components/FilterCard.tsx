@@ -1,7 +1,7 @@
 import { CalendarDays, RotateCcw } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AD_WEEK_RULE, AD_WEEK_START_NAME, AS_OF_DAY, dayFromISO, dayFromUS, formatDay, FISCAL_YEARS, HOLIDAYS, holidayAvailable, isoFromDay, snapToSunday, snapToAdWeekStart } from '../data/calendar';
-import { BRANDS, DEPTS, VENDORS } from '../data/products';
+import { CATEGORY_MANAGERS, BRANDS, DEPTS, VENDORS } from '../data/products';
 import { AD_TYPES, DEPTH_BANDS, EVENTS, eventLabel, PROMO_TYPES } from '../data/promos';
 import { REGIONS } from '../data/stores';
 import {
@@ -149,7 +149,7 @@ export function FilterCard() {
     else setTime({ grain: v as FiscalGrain });
   };
 
-  const cats = categoriesOf(state.dept);
+  const cats = categoriesOf(state.dept, state.cm);
   const subs = subcategoriesOf(state.cat);
   const allowedTypes = promoTypesFor(tab);
   const mask = useMemo(() => itemMaskOf(state), [state]);
@@ -235,6 +235,14 @@ export function FilterCard() {
           <InfoTip text="Department, Category and Subcategory cascade into Price Group (Item Group / Price Association). Paste a UPC / PLU list instead of picking a price group. Greyed-out filters are not listed for this view in the requirements workbook." below />
         </span>
         <Select
+          className="w-cm"
+          label="Category manager"
+          value={String(state.cm)}
+          options={[{ value: '-1', label: 'All category managers' }, ...CATEGORY_MANAGERS.map((m, i) => ({ value: String(i), label: m }))]}
+          onChange={(v) => update(actions.cm(Number(v)))}
+          disabledReason={offReason(tab, 'cm')}
+        />
+        <Select
           className="w-dept"
           label="Department"
           value={String(state.dept)}
@@ -262,6 +270,7 @@ export function FilterCard() {
         <PriceGroupPicker
           pg={state.pg}
           codes={state.codes}
+          cm={state.cm}
           dept={state.dept}
           cat={state.cat}
           sub={state.sub}

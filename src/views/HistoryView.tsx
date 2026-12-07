@@ -31,7 +31,7 @@ export default function HistoryView() {
   const [heatMeasure, setHeatMeasure] = useState<HeatMeasure>('lift');
 
   const pg = state.pg >= 0 ? state.pg : state.item >= 0 ? ITEMS[state.item].pg : state.codes.length ? ITEMS[state.codes[0]].pg : -1;
-  const nothing = pg < 0 && state.dept < 0 && state.cat < 0 && state.sub < 0 && !state.vb;
+  const nothing = pg < 0 && state.cm < 0 && state.dept < 0 && state.cat < 0 && state.sub < 0 && !state.vb;
   const target = pg >= 0 ? pg : nothing ? DEFAULT_PG : -1;
   const events = useMemo(() => (target >= 0 ? scope.events.filter((e) => EVENTS[e].pg === target) : scope.events), [scope.events, target]);
   // Unit Lift % of any event (also the previous run, which may fall outside the period), with this view's settings.
