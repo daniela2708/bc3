@@ -1000,6 +1000,18 @@ async function main() {
   await evaluate(`[...document.querySelectorAll('.scorecard-card .segmented button')].find((b) => b.textContent === 'Category manager').click(), 1`);
   await sleep(200);
   const groups = await evaluate(`[...document.querySelectorAll('.scorecard-card tbody tr:not(.total-row) .lbl > span:first-child')].map((x) => x.textContent).filter((t) => t.startsWith('CM ')).length`);
+  // Grouped by CM: the group row names the manager once (its Category manager cell is empty); the promotion rows show it.
+  const cmCol = scHeads.indexOf('Category manager');
+  await evaluate(`document.querySelector('.scorecard-card tbody tr td.lvl-0 [aria-expanded="false"]')?.click(), 1`);
+  await sleep(200);
+  const cmCells = await evaluate(`(() => {
+    const rows = [...document.querySelectorAll('.scorecard-card tbody tr:not(.total-row)')];
+    const cell = (r) => r.children[${cmCol}]?.textContent.trim() ?? null;
+    const groupRows = rows.filter((r) => r.querySelector('td.lvl-0'));
+    const promoRows = rows.filter((r) => r.querySelector('td.lvl-1'));
+    return { group: groupRows.map(cell), promo: promoRows.slice(0, 3).map(cell) };
+  })()`);
+  check('Scorecard grouped by category manager: the group row leaves the Category manager column empty; the promotion rows show the manager', cmCol > 0 && cmCells.group.length > 0 && cmCells.group.every((t) => t === '') && cmCells.promo.length > 0 && cmCells.promo.every((t) => /^CM /.test(t)), JSON.stringify(cmCells));
   check(
     'Scorecard: full-width table, CM / Promo Type / Dates and the four measures, all promo types, every column sorts, Rows groups by category manager, Excel export',
     ['Category manager', 'Promo Type', 'Dates', 'Category Incremental Sales $', 'Cannibalized Sales $', 'Net Incremental Sales $', 'Net Incremental GM $'].every((h) => scHeads.includes(h)) && scSorts.every((x) => x.changed) && types >= 4 && groups >= 5 && (await evaluate(`!!document.querySelector('.scorecard-card button[title="Download as Excel (.xlsx)"], .scorecard-card button[title="Export to Excel"]')`)),

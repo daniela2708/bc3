@@ -75,7 +75,8 @@ export default function ScorecardView() {
         id: `cm${cm}`,
         label: CATEGORY_MANAGERS[cm],
         sub: `${list.length} promotion${list.length === 1 ? '' : 's'}`,
-        cells: { ...cells, cm: CATEGORY_MANAGERS[cm] },
+        // The group row already names the manager; its Category manager cell stays empty (the promotion rows show it).
+        cells: { ...cells, cm: '' },
         sort: { ...sort, label: CATEGORY_MANAGERS[cm], cm: CATEGORY_MANAGERS[cm] },
         children: list.map(row),
       };
