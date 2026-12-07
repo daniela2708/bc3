@@ -563,14 +563,14 @@ async function main() {
       cells: cells.length,
       cellLabel: cells[0]?.getAttribute('aria-label') ?? '',
       empty: heat.querySelectorAll('.heat-cell.is-empty').length > 0,
-      fatigueCols: ['Promos in last 52 weeks', 'Days since previous promo'].every((h) => heads.includes(h)) && heads.some((h) => h.startsWith('Promo fatigue') && h.includes('Promo Hygiene Review thresholds')) && heads.some((h) => h.startsWith('Discount below floor')),
+      fatigueCols: ['Promos in last 52 weeks', 'Days since previous promo'].every((h) => heads.includes(h)) && heads.some((h) => h.startsWith('Promo fatigue') && h.includes('Definition pending · from Cognira')) && !heads.some((h) => h.startsWith('Discount below floor')),
       fatigueTip: [...document.querySelectorAll('table.hier thead .th-extra .tip-body')].some((t) => t.textContent.startsWith('Thresholds from the Promo Hygiene Review (calibrated). The fatigue window is not yet calibrated. Not part of the Hot Buy Score.')),
       flags: [...document.querySelectorAll('table.hier tbody .flag-cell')].map((f) => f.getAttribute('aria-label')),
       oldFlag: document.body.textContent.includes('Promoted often</span>') || [...document.querySelectorAll('.flag-chip')].some((f) => f.textContent === 'Promoted often'),
     };
   })()`);
   check('Promo History: timing heat map after the charts and before the table, with chip, legend, labelled and empty cells', hist.order && hist.chip && hist.legend && hist.cells > 0 && /: Sales Lift % [+−-]?\d/.test(hist.cellLabel) && hist.empty, JSON.stringify(hist));
-  check('Promo History: Promos in last 52 weeks, Days since previous promo, Promo fatigue (chip and (i)) and Discount below floor columns', hist.fatigueCols && hist.fatigueTip, JSON.stringify(hist));
+  check('Promo History: Promos in last 52 weeks, Days since previous promo and Promo fatigue ("Definition pending · from Cognira" chip and (i)) columns; Discount below floor hidden (phase 2)', hist.fatigueCols && hist.fatigueTip, JSON.stringify(hist));
   check('Promo History: the old "Promoted often" flag is gone', !hist.oldFlag);
   const heatCard = `[...document.querySelectorAll('section.chart-card')].find((c) => c.getAttribute('aria-label') === 'Promotion timing heat map')`;
   await shoot(heatCard, 'history-heatmap.png');
@@ -602,11 +602,13 @@ async function main() {
       fatigueTip.some((t) => t.startsWith('Low efficiency: ')),
     JSON.stringify({ fatigue, fatigueTip }),
   );
-  // Discount below floor (check A): Weis Quality Paper Towels 6 Rolls (price group 42) has one event under its floor.
+  // Discount below floor is phase 2 (the floors will live in Cognira): hidden, even for a price group with an event under its floor.
   await send('Page.navigate', { url: `${base}/?tab=history&pg=42` });
-  await until(`[...document.querySelectorAll('table.hier tbody .flag-cell')].some((f) => f.textContent === 'Below floor')`, 'event below the discount floor');
-  const floor = await evaluate(`[...document.querySelectorAll('table.hier tbody .flag-cell')].filter((f) => f.textContent === 'Below floor').map((f) => f.getAttribute('aria-label'))`);
-  check('Promo History: "Below floor" marks an event whose discount is under the calibrated minimum for its type', floor.length >= 1 && floor.every((l) => /^Below floor\. Promo Depth \d+ % is below the (15|10) % floor for /.test(l)), JSON.stringify(floor));
+  await until(`document.querySelectorAll('table.hier tbody tr').length > 0`, 'Promo History rows for price group 42');
+  check(
+    'Promo History: no "Below floor" flag or column (phase 2); the rewards placeholder says Definition pending',
+    await evaluate(`![...document.querySelectorAll('table.hier tbody .flag-cell')].some((f) => f.textContent === 'Below floor') && ![...document.querySelectorAll('table.hier thead th')].some((t) => t.textContent.startsWith('Discount below floor')) && [...document.querySelectorAll('.pending-text')].some((x) => x.textContent.startsWith('Rewards: whether they count as a promotion is Definition pending'))`),
+  );
 
   await send('Page.navigate', { url: `${base}/?tab=trend` });
   await until(`!!document.querySelector('.runs-table')`, 'runs side by side');
@@ -618,7 +620,7 @@ async function main() {
   })()`);
   check(
     'Promo Run Trend: Event count row, lift colours by illustrative thresholds with legend and value shown, no Definitions link',
-    trend.first.startsWith('Event count') && trend.counts && /band-(good|watch|low):[+−-]?\d/.test(trend.bands) && trend.legend.includes('Illustrative thresholds') && trend.legend.includes('High ≥ 30 %') && trend.legend.includes('Medium 10 %–30 %') && trend.legend.includes('Low < 10 %') && !trend.definitions && trend.legendTip.startsWith('Colour of Sales Lift % and Unit Lift % in each run: High (green) at 30 % or more'),
+    trend.first.startsWith('Event count') && trend.counts && /band-(good|watch|low):[+−-]?\d/.test(trend.bands) && trend.legend.includes('Definition pending · example thresholds') && trend.legend.includes('High ≥ 30 %') && trend.legend.includes('Medium 10 %–30 %') && trend.legend.includes('Low < 10 %') && !trend.definitions && trend.legendTip.startsWith('Colour of Sales Lift % and Unit Lift % in each run: High (green) at 30 % or more'),
     JSON.stringify(trend),
   );
 

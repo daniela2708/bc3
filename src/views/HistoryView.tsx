@@ -18,8 +18,9 @@ import { VIEW_INFO } from '../lib/viewInfo';
 import { columnsOf, EmptyState, fatigueColumn, performanceRows, SettingTags, uomFirst, uomTile, ViewControls } from './common';
 
 const DEFAULT_PG = pgByName('Coca-Cola 12 pk 12 oz Cans').idx;
-// Promo hygiene columns (Promo Hygiene Review thresholds) right after the promo attributes.
-const COLS = ['dates', 'type', 'depth', 'ad', 'promos52', 'daysSince', 'fatigue', 'floor', 'avgRetail', 'gross', 'salesLift', 'unitLift', 'incGm', 'netIncGm'];
+// Promo hygiene columns right after the promo attributes. Discount below floor is hidden: phase 2, the floors will live
+// in Cognira (prototype review); its logic stays in fatigue.ts.
+const COLS = ['dates', 'type', 'depth', 'ad', 'promos52', 'daysSince', 'fatigue', 'avgRetail', 'gross', 'salesLift', 'unitLift', 'incGm', 'netIncGm'];
 
 export default function HistoryView() {
   const { state, update } = useFilters();
@@ -109,7 +110,8 @@ export default function HistoryView() {
 
       <ViewSummary>
       {name}: <b>{events.length}</b> promotions in {scope.range.name.toLowerCase()}, average depth <b>{pct(all.avgDepth, 0)}</b>, Sales Lift <b>{pctChange(all.salesLift)}</b>. {best && <>The <b>{best.label}</b> depth band returned the most Net Incremental GM ({signedMoney(best.m.netIncGm)}).</>}
-      {nothing && ' Showing Coca-Cola 12 pk by default; pick a SKU Number or price group in the filters.'}
+      {nothing && ' Showing Coca-Cola 12 pk by default; pick a SKU Number or price group in the filters.'}{' '}
+      <span className="pending-text">Rewards: whether they count as a promotion is Definition pending; they are not included.</span>
       </ViewSummary>
 
       <ChartGrid cols={1}>

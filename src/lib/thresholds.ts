@@ -9,7 +9,8 @@ export const LIFT_THRESHOLDS = {
   watch: 0.1,
 };
 
-export const THRESHOLD_CHIP = 'Illustrative thresholds';
+/** Chip of the lift colours: example values until the business defines them (prototype review). */
+export const THRESHOLD_CHIP = 'Definition pending · example thresholds';
 
 export type LiftBand = 'good' | 'watch' | 'low';
 

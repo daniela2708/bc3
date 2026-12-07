@@ -253,7 +253,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     unit: "$",
     priority: "Must Have",
     definition: "Change in sales of non-promoted items in the same subcategory vs. their baseline during the promotion. Negative = cannibalization, positive = halo.",
-    formula: "Existing method from Michael Green's Hot Buy slides: change in sales of non-promoted like items vs. baseline on promo days. Confirm.",
+    formula: "Definition pending (#3): the method of Michael Green's Hot Buy slides is not to be used (prototype review). Workbook text: Existing method from Michael Green's Hot Buy slides: change in sales of non-promoted like items vs. baseline on promo days. Confirm.",
     views: [...PERF, 'scorecard'],
     note: GROUP_NOTE,
     pending: 3,
@@ -264,7 +264,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     unit: "%",
     priority: "Must Have",
     definition: "Share of the promoted item's incremental units that came from other items in the subcategory.",
-    formula: "As calculated in Michael Green's Hot Buy slides. Confirm.",
+    formula: "Definition pending (#3): the method of Michael Green's Hot Buy slides is not to be used (prototype review).",
     views: PERF,
     note: `Prototype: −Cannibalized Units ÷ Incremental Units (negative = halo). ${GROUP_NOTE}`,
     pending: 3,
@@ -468,7 +468,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     formula: `${FATIGUE_RULE} Thresholds configurable in src/lib/fatigue.ts.`,
     views: ['history'],
     note: `${FATIGUE_CHIP}. ${FATIGUE_INFO} Unit Lift % uses the baseline window and sales basis of the view; the tooltip lists the rules each event met.`,
-    status: `${REVIEW_STATUS} · business method`,
+    status: `${REVIEW_STATUS} · Definition pending: promo fatigue will come from Cognira; its calculation is to be reviewed`,
   },
   {
     id: "floor",
@@ -477,9 +477,9 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     priority: "Nice to have",
     definition: "Flags events whose discount is below the calibrated minimum for their promo type.",
     formula: `${FLOOR_RULE} Configurable in src/lib/fatigue.ts.`,
-    views: ['history'],
+    views: [],
     note: `Check A of the Promo Hygiene Review. ${FATIGUE_INFO}`,
-    status: `${REVIEW_STATUS} · business method`,
+    status: 'Phase 2 · hidden: the floors will live in Cognira, not in the dashboard (prototype review)',
   },
   {
     id: "timing",
@@ -581,7 +581,7 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
     status: 'Partly answered',
     title: 'Baseline',
     assumption:
-      'Direction: one single baseline source for the company, leaning toward Cognira, pending confirmation. Proposed defaults, adjustable by the user: 4 weeks before the promo for Hot Buys, 13 weeks for TPRs, BOGOs and price locks. Prior promo weeks inside the window are still included; whether to exclude them is pending. The Baseline Sales $ and Baseline Units rows are not in the current KPI sheet; the prototype keeps them because the lift KPIs need them.',
+      'Direction: one single baseline source for the company, leaning toward Cognira, pending confirmation. Proposed defaults, adjustable by the user: 4 weeks before the promo for Hot Buys, 13 weeks for TPRs, BOGOs and price locks. Prior promo weeks inside the window are still included; whether to exclude them is pending. The Baseline Sales $ and Baseline Units rows are not in the current KPI sheet; the prototype keeps them because the lift KPIs need them. Prototype review: the baseline will probably be the Cognira baseline; Definition pending.',
   },
   {
     id: 5,
@@ -666,6 +666,12 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
     title: 'Price group links in the pasted UPC list',
     assumption:
       'Prototype review: a pasted UPC or PLU brings in every item of its price group (toggle "Include price group", on by default); off, only the items pasted. Category Analyzer has a third option, combining linked items: whether the dashboard needs it is open, not built. The SKU Number filter is unchanged.',
+  },
+  {
+    id: null,
+    status: 'Note',
+    title: 'Rewards as promotions',
+    assumption: 'Prototype review: whether rewards count as a promotion is Definition pending. Until then rewards and loyalty campaigns stay out of scope; Promo History says so.',
   },
 ];
 

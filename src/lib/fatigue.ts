@@ -52,7 +52,8 @@ const effText = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
 export const FATIGUE_LABEL = 'Possible promo fatigue';
 export const WATCH_LABEL = 'Watch';
 export const FLOOR_LABEL = 'Below floor';
-export const FATIGUE_CHIP = 'Promo Hygiene Review thresholds';
+/** Promo fatigue will come from Cognira; its calculation is to be reviewed (prototype review). The logic below stays as is. */
+export const FATIGUE_CHIP = 'Definition pending · from Cognira';
 export const FATIGUE_INFO = 'Thresholds from the Promo Hygiene Review (calibrated). The fatigue window is not yet calibrated. Not part of the Hot Buy Score.';
 export const FREQUENCY_RULE = `Promoted often (check C; fatigue window not yet calibrated): ${FATIGUE.minEvents} or more events of the same price group within ${FATIGUE.windowWeeks} weeks (this event and the ones that started in the ${FATIGUE.windowWeeks} weeks before it), or fewer than ${FATIGUE.minDaysBetween} days since the previous promo ended.`;
 export const EFFICIENCY_RULE = `Efficiency (check D): extra units per discount point = Unit Lift % ÷ Promo Depth % (e.g. +93 % units at 30 % off = 3.1). Watch / flag below: ${(['HB', 'PL', 'TPR'] as PromoType[]).map((t) => `${TYPE_NAME[t]} ${EFFICIENCY[t].watch} / ${EFFICIENCY[t].flag}`).join(', ')}; BOGOs and other temporary price reductions use the TPR values (assumption).`;
