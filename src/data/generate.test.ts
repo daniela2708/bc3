@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_STATE } from '../lib/filters';
 import { derive, eventAgg, type EventCtx } from '../lib/metrics';
+import { getScope } from '../lib/selectors';
 import { isValidGtin } from '../lib/upc';
 import { AS_OF_DAY, weekday } from './calendar';
 import { getModel, rangeSum } from './generate';
@@ -146,9 +148,23 @@ describe('planted demo stories', () => {
     expect(m.funding).toBe(0);
     expect(m.netGm).toBe(m.gm);
   });
-  it('Ruffles Hot Buy (January 2026): deep discount, little response, sales under baseline (PP1 example)', () => {
-    const e = EVENTS.find((x) => x.planted === 'ruffles')!;
-    expect(e.type).toBe('HB');
-    for (const bw of [2, 4, 8, 13, 52] as const) expect(derive(eventAgg(e, { ...ctx, baselineWeeks: bw }), 'net').salesLift!).toBeLessThan(0);
+  it('Hot Buys below baseline (PP1 examples): Ruffles in January 2026, and two inside the default period, sales under baseline', () => {
+    const planted = ['ruffles', 'wqChips', 'tombstone'].map((id) => EVENTS.find((x) => x.planted === id)!);
+    expect(planted.every(Boolean)).toBe(true);
+    for (const e of planted) {
+      expect(e.type).toBe('HB');
+      for (const bw of [2, 4, 8, 13, 52] as const) for (const basis of ['net', 'gross'] as const) expect(derive(eventAgg(e, { ...ctx, baselineWeeks: bw }), basis).salesLift!, `${e.id} ${bw} wk ${basis}`).toBeLessThan(0);
+    }
+    const scope = getScope({ ...structuredClone(DEFAULT_STATE), tab: 'post' });
+    const inDefault = planted.filter((e) => scope.events.includes(e.idx)).map((e) => e.planted);
+    expect(inDefault).toEqual(['wqChips', 'tombstone']);
+  });
+
+  it('each planted below-baseline Hot Buy keeps clear of other promos of its price group (2 weeks either side)', () => {
+    for (const id of ['ruffles', 'wqChips', 'tombstone']) {
+      const e = EVENTS.find((x) => x.planted === id)!;
+      const near = EVENTS.filter((x) => x !== e && x.pg === e.pg && x.start <= e.end + 14 && x.end >= e.start - 14);
+      expect(near.map((x) => x.id), id).toEqual([]);
+    }
   });
 });

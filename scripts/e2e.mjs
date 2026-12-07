@@ -213,6 +213,44 @@ async function main() {
     }
   }
 
+  // 2b. Dummy data (prototype review, Dec 7): with the default filters no table or chart is empty or nearly empty, in
+  // every view and every Promo Shopper Impact subtab. Each block's data is read from the Download all workbook (one
+  // tab per chart and table, the same rows as its Excel button); charts must also draw marks.
+  const MIN_ROWS = 2;
+  for (const [tab, title, sp] of [...TABS, ['shopper', 'Promo Shopper Impact · A', 'A'], ['shopper', 'Promo Shopper Impact · B', 'B']]) {
+    await send('Page.navigate', { url: `${base}/?tab=${tab}${sp ? `&sp=${sp}` : ''}` });
+    await until(`document.querySelector('#section-title') && !document.querySelector('.empty-card:not([role=status])') && document.querySelectorAll('#tab-panel .chart-card, #tab-panel .table-card').length > 0`, `${title} blocks`, 30000);
+    await sleep(600);
+    const blocks = await evaluate(`(async () => {
+      const panel = document.querySelector('#tab-panel');
+      const problems = [];
+      for (const el of panel.querySelectorAll('.empty-card, p.empty, table td.empty')) problems.push('empty message: ' + el.textContent.trim().slice(0, 70));
+      for (const c of panel.querySelectorAll('.chart-card')) {
+        const svg = c.querySelector('.recharts-surface');
+        if (!svg) continue;
+        const marks = c.querySelectorAll('.recharts-bar-rectangle, .recharts-line-curve, .recharts-area-area, .recharts-sector, .recharts-scatter-symbol').length;
+        if (marks === 0) problems.push('chart draws nothing: ' + (c.querySelector('.chart-title')?.textContent.trim().slice(0, 60) ?? '?'));
+      }
+      const btn = panel.querySelector('.view-actions button');
+      const orig = URL.createObjectURL, origClick = HTMLAnchorElement.prototype.click;
+      let blob = null;
+      URL.createObjectURL = (b) => { blob = b; return orig.call(URL, b); };
+      HTMLAnchorElement.prototype.click = function () {};
+      try { btn.click(); } finally { URL.createObjectURL = orig; HTMLAnchorElement.prototype.click = origClick; }
+      const text = new TextDecoder().decode(await blob.arrayBuffer());
+      const names = [...text.matchAll(/<sheet name="([^"]*)"/g)].map((m) => m[1]);
+      const sheets = text.split('<worksheet').slice(1);
+      const rows = sheets.map((x, i) => {
+        const head = Number(/ySplit="(\\d+)"/.exec(x)?.[1] ?? 0);
+        const data = [...x.matchAll(/<row r="(\\d+)">(.*?)<\\/row>/g)].filter((m) => Number(m[1]) > head && m[2] !== '');
+        return [names[i], data.length];
+      });
+      for (const [name, n] of rows.slice(1)) if (n < ${MIN_ROWS}) problems.push(name + ': ' + n + ' rows');
+      return { problems, rows };
+    })()`);
+    check(`${title}: with the default filters no table or chart is empty or nearly empty (${MIN_ROWS}+ rows each)`, blocks.problems.length === 0 && blocks.rows.length > 1, blocks.problems.length ? blocks.problems.join(' | ') : blocks.rows.slice(1).map(([n, r]) => `${n} ${r}`).join(' · '));
+  }
+
   // 3. Typed date range: Date Range mode, type From and To.
   await send('Page.navigate', { url: `${base}/?tab=hotbuy&tm=custom&from=2026-01-01&to=2026-03-31` });
   await until(`document.querySelectorAll('.date-field input[type=text]').length === 2`, 'two typed date fields');
