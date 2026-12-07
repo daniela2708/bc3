@@ -101,10 +101,18 @@ async function main() {
     else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error' && (m.params.entry.url ?? '').startsWith(appOrigin)) errors.push(`${m.params.entry.source}: ${m.params.entry.text}`);
     else if (m.method === 'Runtime.exceptionThrown' || m.method === 'Log.entryAdded') debug.push(JSON.stringify(m.params).slice(0, 300));
   });
+  // Every CDP call fails after 60 s instead of hanging the run, and says which call and page it was waiting on.
   const send = (method, params = {}) =>
-    new Promise((r) => {
+    new Promise((r, reject) => {
       const i = ++id;
-      pending.set(i, r);
+      const timer = setTimeout(() => {
+        pending.delete(i);
+        reject(new Error(`CDP ${method} got no answer in 60 s (${method === 'Runtime.evaluate' ? String(params.expression).slice(0, 80) : JSON.stringify(params).slice(0, 120)})`));
+      }, 60000);
+      pending.set(i, (m) => {
+        clearTimeout(timer);
+        r(m);
+      });
       ws.send(JSON.stringify({ id: i, method, params }));
     });
   const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result?.result?.value;
@@ -259,6 +267,68 @@ async function main() {
     })()`);
     check(`${title}: with the default filters no table or chart is empty or nearly empty (${MIN_ROWS}+ rows each)`, blocks.problems.length === 0 && blocks.rows.length > 1, blocks.problems.length ? blocks.problems.join(' | ') : blocks.rows.slice(1).map(([n, r]) => `${n} ${r}`).join(' · '));
   }
+
+  // 2c. Layout at 1440 px and 1280 px (prototype review, Dec 7): in every view and Promo Shopper Impact subtab, no chart
+  // or table title takes more than 2 lines, and nothing in a block header, the view heading or the Calculation settings
+  // bar overlaps anything else (text compared by its line boxes, controls by their boxes).
+  const LAYOUT_PROBE = `(() => {
+    const vis = (r) => r.width > 0 && r.height > 0;
+    const clip = (r, box) => ({ left: Math.max(r.left, box.left), right: Math.min(r.right, box.right), top: Math.max(r.top, box.top), bottom: Math.min(r.bottom, box.bottom) });
+    const textRects = (el) => {
+      const box = el.getBoundingClientRect(), out = [];
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent.trim() || n.parentElement.closest('[role=tooltip], .tip-body, .hovercard')) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n);
+        for (const r of rg.getClientRects()) { const c = clip(r, box); if (c.right - c.left > 1 && c.bottom - c.top > 1) out.push(c); }
+      }
+      return out;
+    };
+    const boxRects = (el) => { const r = el.getBoundingClientRect(); return vis(r) ? [r] : []; };
+    const name = (el) => (el.className && typeof el.className === 'string' ? el.className.split(' ')[0] : el.tagName.toLowerCase()) + (el.textContent.trim() ? ' "' + el.textContent.trim().slice(0, 30) + '"' : '');
+    const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    const problems = [];
+    const overlaps = (where, items) => {
+      for (let i = 0; i < items.length; i++)
+        for (let j = i + 1; j < items.length; j++) {
+          const [a, ra] = items[i], [b, rb] = items[j];
+          if (a.contains(b) || b.contains(a)) continue;
+          if (ra.some((x) => rb.some((y) => hit(x, y)))) problems.push(where + ': ' + name(a) + ' overlaps ' + name(b));
+        }
+    };
+    const T = (el) => [el, textRects(el)], B = (el) => [el, boxRects(el)];
+    const panel = document.querySelector('#tab-panel');
+    const head = document.querySelector('.section-head');
+    if (head) overlaps('view heading', [...head.querySelectorAll('#section-title, .section-objective')].map(T).concat([...panel.querySelectorAll('.view-actions button')].map(B)));
+    const bar = panel.querySelector('.calc-settings');
+    if (bar) overlaps('Calculation settings', [...bar.children].map(B));
+    for (const card of panel.querySelectorAll('.chart-card, .table-card')) {
+      const title = card.querySelector('.chart-title');
+      if (!title || !vis(title.getBoundingClientRect())) continue;
+      const cs = getComputedStyle(title);
+      const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25;
+      const lines = Math.round(title.getBoundingClientRect().height / lh);
+      const label = title.textContent.trim().slice(0, 40);
+      if (lines > 2) problems.push(label + ': title takes ' + lines + ' lines');
+      const hd = card.querySelector(':scope > header');
+      if (!hd) continue;
+      const texts = [...hd.querySelectorAll('.chart-title, .chart-sub, .block-tags, .chart-settings')].filter((el) => !el.parentElement.closest('.chart-title, .chart-sub'));
+      const boxes = [...hd.querySelectorAll('.chart-actions, .chart-controls > *, .rows-control, .block-settings > *, .rank-toggle')].concat([...card.querySelectorAll(':scope > .table-export .chart-view-btn')]);
+      overlaps(label, texts.map(T).concat(boxes.map(B)));
+    }
+    return problems;
+  })()`;
+  for (const width of [1440, 1280]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: false });
+    for (const [tab, title, sp] of [...TABS, ['shopper', 'Promo Shopper Impact · A', 'A'], ['shopper', 'Promo Shopper Impact · B', 'B']]) {
+      await send('Page.navigate', { url: `${base}/?tab=${tab}${sp ? `&sp=${sp}` : ''}` });
+      await until(`document.querySelector('#section-title') && document.querySelectorAll('#tab-panel .chart-card, #tab-panel .table-card').length > 0`, `${title} blocks at ${width}`, 30000);
+      await sleep(700);
+      const problems = await evaluate(LAYOUT_PROBE);
+      check(`${title} at ${width} px: titles in 2 lines or fewer, nothing in the headers overlaps`, problems.length === 0, problems.slice(0, 4).join(' | '));
+    }
+  }
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
 
   // 3. Typed date range: Date Range mode, type From and To.
   await send('Page.navigate', { url: `${base}/?tab=hotbuy&tm=custom&from=2026-01-01&to=2026-03-31` });

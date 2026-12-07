@@ -225,8 +225,8 @@ export default function PostPromoView() {
               <SettingTags block="belowTable" />
             </p>
             <p className="chart-sub">Hot Buys whose sales during the promo stayed under their baseline (Sales Lift % below 0). Click an event to show it in the charts above.</p>
+            <BlockSettings block="belowTable" />
           </div>
-          <BlockSettings block="belowTable" />
         </header>
         <HierTable
           hierarchy="Price group · event"

@@ -805,3 +805,18 @@ td .lift-band.band-low {
     margin-bottom: 36px;
   }
 }
+
+/*
+ * A table's own setting (e.g. Cannibalization level of Hot Buys below baseline) sits on its own row under the
+ * description, clear of the Columns / Export buttons that overlay the header's last line (prototype review, Dec 7).
+ */
+.table-card .table-head .block-settings {
+  display: flex;
+  margin-top: 6px;
+  padding-right: 240px;
+}
+@media (max-width: 700px) {
+  .table-card .table-head .block-settings {
+    padding-right: 0;
+  }
+}
