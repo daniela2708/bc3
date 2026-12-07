@@ -30,9 +30,10 @@ const TABS = [
   ['history', 'Promo History'],
   ['shopper', 'Promo Shopper Impact'],
   ['trend', 'Promo Run Trend'],
+  ['scorecard', 'Scorecard'],
 ];
 /** Key figures per view: 5–8, except Post-Promo Trend, whose workbook view lists two (Post-Promo Dip %, Repeat Purchase Rate %). */
-const TILE_RANGE = { post: [2, 2] };
+const TILE_RANGE = { post: [2, 2], scorecard: [0, 0] };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const children = [];
@@ -167,7 +168,7 @@ async function main() {
       const head = document.querySelector('.section-head');
       const objective = head.querySelector('.section-objective');
       const bare = head.children.length === 2 && !!objective && objective.textContent.trim().length > 20 && !document.querySelector('.eyebrow, .section-question, .section-pain, .section-validate');
-      return { order: order.join(' → '), ok: sorted && order[0] === 'title' && order[1] === 'tiles' && bare };
+      return { order: order.join(' → '), ok: sorted && order[0] === 'title' && (order[1] === 'tiles' || (${JSON.stringify(tab)} === 'scorecard' && order[1] === 'tables')) && bare };
     })()`);
     check(`${title} follows the layout rules`, layout.ok, layout.order);
     if (process.env.SCREENSHOTS) {
@@ -392,8 +393,8 @@ async function main() {
   await send('Page.navigate', { url: `${base}/?tab=funding&fu=bill` });
   await until(`document.querySelector('#section-title')?.textContent.includes('Hot Buy Performance')`, 'default tab for tab=funding');
   check(
-    'tab=funding opens the default tab (Hot Buy Performance); the six tabs follow the workbook order without Promo Funding',
-    await evaluate(`[...document.querySelectorAll('[role=tab]')].map((t) => t.textContent.trim()).join('|') === 'Hot Buy Performance|Other Promo Performance|Post-Promo Trend|Promo History|Promo Shopper Impact|Promo Run Trend' && !location.search.includes('fu=') && !location.search.includes('tab=funding') && !document.body.textContent.includes('Not in this dashboard (#2)')`),
+    'tab=funding opens the default tab (Hot Buy Performance); the workbook views in its order without Promo Funding, then the Scorecard',
+    await evaluate(`[...document.querySelectorAll('[role=tab]')].map((t) => t.textContent.trim()).join('|') === 'Hot Buy Performance|Other Promo Performance|Post-Promo Trend|Promo History|Promo Shopper Impact|Promo Run Trend|Scorecard' && !location.search.includes('fu=') && !location.search.includes('tab=funding') && !document.body.textContent.includes('Not in this dashboard (#2)')`),
   );
   // Time filter: Rolling mode reads "Period · Last 13 weeks" and says which promotions it includes; no "Span" anywhere.
   const time = await evaluate(`(() => {
@@ -431,8 +432,8 @@ async function main() {
   await evaluate(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'KPI definitions').click(), 1`);
   await until(`!!document.querySelector('.defs-views-list')`, 'views section in the KPI definitions dialog');
   check(
-    'KPI definitions dialog lists each of the six views with priority, user story and what to validate',
-    await evaluate(`(() => { const items = [...document.querySelectorAll('.defs-views-list > li')].filter((li) => li.id !== 'view-funding'); return items.length === 6 && items.every((li) => li.textContent.includes('User story') && li.textContent.includes('To validate') && /Must Have|Should Have|Nice to have/.test(li.textContent) && /View \\d of 6/.test(li.textContent)); })()`),
+    'KPI definitions dialog lists each of the seven views with priority, user story and what to validate',
+    await evaluate(`(() => { const items = [...document.querySelectorAll('.defs-views-list > li')].filter((li) => li.id !== 'view-funding'); return items.length === 7 && items.every((li) => li.textContent.includes('User story') && li.textContent.includes('To validate') && /Must Have|Should Have|Nice to have/.test(li.textContent) && /View \\d of 7/.test(li.textContent)); })()`),
   );
   check(
     'KPI definitions dialog keeps Promo Funding with the DNP tool note (#2)',
@@ -647,7 +648,7 @@ async function main() {
       cur: document.querySelectorAll('.shopper-panel').length === 0 && !/Show in /.test(document.querySelector('#tab-panel').textContent) && !!document.querySelector('.table-card[aria-label="All events"]') && !document.querySelector('.panel-controls'),
       divider: !!document.querySelector('.subtabs .subtab-divider + [role=tab]#shopper-tab-A'),
       a: !!document.querySelector('.table-card[aria-label="Category summary"]') && cards.includes('Promo buyer lift by category') && cards.includes('Promo intensity by category'),
-      b: !!document.querySelector('.panel-controls .event-picker') && cards.length === 1 && cards.includes('Buyers and baskets before, during and after') && !!document.querySelector('.table-card[aria-label="All events"]'),
+      b: !!document.querySelector('.panel-controls .event-picker') && cards.length === 2 && cards.includes('Promo buyers before, during and after') && cards.includes('Baskets with the item before, during and after') && !!document.querySelector('.table-card[aria-label="All events"]'),
     };
   })()`;
   // Whole page: the viewport grows to the page height, so the sticky header and the tab bar stay in place.
@@ -705,11 +706,13 @@ async function main() {
   const bDetail = await evaluate(`(() => {
     const chips = [...document.querySelectorAll('#tab-panel .new-metric-chip')].length;
     const rows = [...document.querySelectorAll('#tab-panel .chart-grid')].map((g) => [...g.querySelectorAll(':scope > .chart-card')].map((c) => Math.round(c.getBoundingClientRect().height)));
-    return { rows, chips, shades: [...document.querySelectorAll('section.chart-card')].find((c) => c.getAttribute('aria-label') === 'Buyers and baskets before, during and after')?.querySelectorAll('.recharts-reference-area').length ?? 0 };
+    const card = (t) => [...document.querySelectorAll('section.chart-card')].find((c) => c.getAttribute('aria-label') === t);
+    const labels = (t) => [...(card(t)?.querySelectorAll('.recharts-label-list text') ?? [])].map((x) => x.textContent);
+    return { rows, chips, shades: card('Promo buyers before, during and after')?.querySelectorAll('.recharts-reference-area').length ?? 0, buyerLabels: labels('Promo buyers before, during and after'), basketLabels: labels('Baskets with the item before, during and after') };
   })()`);
   check(
-    'Shopper Impact B (sp=B kept after reload): Event dropdown, 4 defined KPI tiles, one before/during/after chart with shaded windows, no new-metric visuals, and the events table',
-    sb.active === 'B · Event detail' && sb.b && sb.tiles.length === 4 && bDetail.rows.map((r) => r.length).join() === '1' && sb.look === 'What to look at: Did this promotion increase buyers and baskets above their usual?' && sb.approval && bDetail.chips === 0 && bDetail.shades === 3,
+    'Shopper Impact B (sp=B kept after reload): Event dropdown, 4 defined KPI tiles, two before/during/after charts (promo buyers, baskets) with shaded windows, the value on each bar and the % vs. before on During and After, no new-metric visuals, and the events table',
+    sb.active === 'B · Event detail' && sb.b && sb.tiles.length === 4 && bDetail.rows.map((r) => r.length).join() === '2' && [bDetail.buyerLabels, bDetail.basketLabels].every((l) => l.length === 3 && !/vs\. before/.test(l[0]) && /vs\. before/.test(l[1]) && (/vs\. before/.test(l[2]) || l[2] === '—')) && sb.look === 'What to look at: Did this promotion increase buyers and baskets above their usual?' && sb.approval && bDetail.chips === 0 && bDetail.shades === 3,
     JSON.stringify({ ...bDetail, tiles: sb.tiles }),
   );
   await shootPage('shopper-b-event-detail.png');
@@ -780,6 +783,43 @@ async function main() {
     op.score && op.idle === op.sortable - 1 && orders.every((o) => o.ariaDesc === 'descending' && o.changed) && opFirst.length > 0,
     JSON.stringify({ op, orders }),
   );
+
+  // F1: Include price group toggle (on by default) next to Paste UPCs.
+  await send('Page.navigate', { url: `${base}/?tab=other&tm=all` });
+  await until(`!!document.querySelector('.pg-links input')`, 'Include price group toggle');
+  const linksOn = await evaluate(`document.querySelector('.pg-links input').checked`);
+  await evaluate(`document.querySelector('.pg-links input').click(), 1`);
+  await until(`location.search.includes('pl=0')`, 'pl=0 in the URL');
+  await evaluate(`document.querySelector('.pg-links input').click(), 1`);
+  await until(`!location.search.includes('pl=0')`, 'pl removed from the URL');
+  check('Include price group: on by default, off writes pl=0 to the URL, on again removes it', linksOn === true);
+  // SC1: Scorecard, every column sorts; grouped by category manager.
+  await send('Page.navigate', { url: `${base}/?tab=scorecard&tm=all` });
+  await until(`document.querySelectorAll('.scorecard-card table.hier tbody tr').length > 10`, 'Scorecard rows', 30000);
+  const scHeads = await evaluate(`[...document.querySelectorAll('.scorecard-card table.hier thead th')].map((x) => x.textContent.replace(/[↑↓]/g, '').trim())`);
+  const scFirst = `[...document.querySelectorAll('.scorecard-card table.hier tbody tr:not(.total-row)')].slice(0, 6).map((r) => r.textContent).join('|')`;
+  const scClick = (label) => `(() => { [...document.querySelectorAll('.scorecard-card thead th button.sort-btn')].find((x) => x.textContent.replace(/[↑↓]/g, '').trim() === ${JSON.stringify(label)}).click(); return 1; })()`;
+  const scSorts = [];
+  for (const label of ['Category manager', 'Promo Type', 'Dates', 'Category Incremental Sales $', 'Cannibalized Sales $', 'Net Incremental Sales $', 'Net Incremental GM $']) {
+    const a0 = await evaluate(scFirst);
+    await evaluate(scClick(label));
+    await sleep(120);
+    const a1 = await evaluate(scFirst);
+    await evaluate(scClick(label));
+    await sleep(120);
+    const a2 = await evaluate(scFirst);
+    scSorts.push({ label, changed: a1 !== a2 || a0 !== a1 });
+  }
+  const types = await evaluate(`new Set([...document.querySelectorAll('.scorecard-card tbody tr:not(.total-row)')].map((r) => r.children[2]?.textContent)).size`);
+  await evaluate(`[...document.querySelectorAll('.scorecard-card .segmented button')].find((b) => b.textContent === 'Category manager').click(), 1`);
+  await sleep(200);
+  const groups = await evaluate(`[...document.querySelectorAll('.scorecard-card tbody tr:not(.total-row) .lbl > span:first-child')].map((x) => x.textContent).filter((t) => t.startsWith('CM ')).length`);
+  check(
+    'Scorecard: full-width table, CM / Promo Type / Dates and the four measures, all promo types, every column sorts, Rows groups by category manager, Excel export',
+    ['Category manager', 'Promo Type', 'Dates', 'Category Incremental Sales $', 'Cannibalized Sales $', 'Net Incremental Sales $', 'Net Incremental GM $'].every((h) => scHeads.includes(h)) && scSorts.every((x) => x.changed) && types >= 4 && groups >= 5 && (await evaluate(`!!document.querySelector('.scorecard-card button[title="Download as Excel (.xlsx)"], .scorecard-card button[title="Export to Excel"]')`)),
+    JSON.stringify({ scHeads, scSorts, types, groups }),
+  );
+  await shootPage('scorecard.png');
 
   check('No console errors or exceptions', errors.length === 0, errors.slice(0, 3).join(' | '));
   if (process.env.E2E_DEBUG) console.log(debug.join('\n'));

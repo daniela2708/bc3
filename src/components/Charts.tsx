@@ -962,15 +962,18 @@ export function PhaseBars({
   format,
   width,
   height,
+  barLabels,
 }: {
   data: { x: string; phase: keyof typeof WINDOW_SHADE; [k: string]: number | null | string }[];
   series: { key: string; label: string; color: string }[];
   format: (v: number) => string;
   width?: number;
   height?: number;
+  /** Lines written above each bar of a single-series chart (e.g. the value and the change vs. the first bar). */
+  barLabels?: (index: number, value: number | null) => string[];
 }) {
   return (
-    <BarChart width={width} height={height} data={data} margin={{ top: 20, right: 8, bottom: 0, left: 4 }} barCategoryGap="24%" barGap={4}>
+    <BarChart width={width} height={height} data={data} margin={{ top: barLabels ? 40 : 20, right: 8, bottom: 0, left: 4 }} barCategoryGap="24%" barGap={4}>
       {data.map((d) => (
         <ReferenceArea key={d.x} x1={d.x} x2={d.x} fill={WINDOW_SHADE[d.phase].fill} fillOpacity={WINDOW_SHADE[d.phase].opacity} stroke="none" ifOverflow="extendDomain" />
       ))}
@@ -986,7 +989,26 @@ export function PhaseBars({
         }}
       />
       {series.map((sr) => (
-        <Bar key={sr.key} dataKey={sr.key} name={sr.label} fill={sr.color} isAnimationActive={false} radius={[3, 3, 0, 0]} maxBarSize={32} />
+        <Bar key={sr.key} dataKey={sr.key} name={sr.label} fill={sr.color} isAnimationActive={false} radius={[3, 3, 0, 0]} maxBarSize={barLabels ? 64 : 32}>
+          {barLabels && (
+            <LabelList
+              dataKey={sr.key}
+              content={(props) => {
+                const { x, y, width: w, index, value } = props as { x: number; y: number; width: number; index: number; value: number | null };
+                const lines = barLabels(index, typeof value === 'number' ? value : null);
+                return (
+                  <text x={x + w / 2} y={y - 6 - (lines.length - 1) * 14} textAnchor="middle" fontSize={11.5} fill="#211e1e">
+                    {lines.map((l, k) => (
+                      <tspan key={k} x={x + w / 2} dy={k === 0 ? 0 : 14} fontWeight={k === 0 ? 700 : 400}>
+                        {l}
+                      </tspan>
+                    ))}
+                  </text>
+                );
+              }}
+            />
+          )}
+        </Bar>
       ))}
     </BarChart>
   );

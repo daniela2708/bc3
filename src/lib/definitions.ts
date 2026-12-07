@@ -233,7 +233,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     priority: "Must Have",
     definition: "Change in total subcategory / category sales dollars vs. baseline during the promotion, including the promoted item.",
     formula: "Category / subcategory sales $ during promo days vs. the existing baseline, as shown in Michael Green's Hot Buy slides. Confirm.",
-    views: PERF,
+    views: [...PERF, 'scorecard'],
     note: 'The prototype measures the category.',
   },
   {
@@ -254,7 +254,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     priority: "Must Have",
     definition: "Change in sales of non-promoted items in the same subcategory vs. their baseline during the promotion. Negative = cannibalization, positive = halo.",
     formula: "Existing method from Michael Green's Hot Buy slides: change in sales of non-promoted like items vs. baseline on promo days. Confirm.",
-    views: PERF,
+    views: [...PERF, 'scorecard'],
     note: GROUP_NOTE,
     pending: 3,
   },
@@ -276,7 +276,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     priority: "Must Have",
     definition: "Promoted item incremental sales after taking out sales lost from other items in the subcategory.",
     formula: "Incremental Sales $ + Cannibalized Sales $",
-    views: PERF,
+    views: [...PERF, 'scorecard'],
     note: 'The other items are the group set by the Cannibalization level control (default Subcategory).',
   },
   {
@@ -286,7 +286,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     priority: "Must Have",
     definition: "Promoted item incremental gross margin after cannibalization and vendor funding. The main 'did it pay off' number.",
     formula: "Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $",
-    views: ['hotbuy', 'other', 'trend', 'history'],
+    views: ['hotbuy', 'other', 'trend', 'history', 'scorecard'],
     note: `${FUNDING_BEHIND_SCENES} ${FUNDING_NOTE} ${RANDOM_WEIGHT_NOTE}`,
     pending: 7,
   },
@@ -660,8 +660,26 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
     title: 'Promo Investment $',
     assumption: 'Not shown: it only appeared in the Promo Funding view. Harrison asked for club spend at item level; where it belongs is pending. The generator still produces it as the base of vendor funding.',
   },
+  {
+    id: null,
+    status: 'Note',
+    title: 'Price group links in the pasted UPC list',
+    assumption:
+      'Prototype review: a pasted UPC or PLU brings in every item of its price group (toggle "Include price group", on by default); off, only the items pasted. Category Analyzer has a third option, combining linked items: whether the dashboard needs it is open, not built. The SKU Number filter is unchanged.',
+  },
 ];
 
 export function pendingOf(id: string): number | undefined {
   return KPI_DEFINITIONS.find((k) => k.id === id)?.pending;
+}
+
+/**
+ * Tooltip text of a KPI column or tile: the definition and calculation of the KPI as listed above (workbook text),
+ * so tooltips never carry a definition of their own. Empty when the id is unknown.
+ */
+export function kpiTip(id: string): string {
+  const d = KPI_DEFINITIONS.find((k) => k.id === id);
+  if (!d) return '';
+  const pending = d.pending ? ` Definition pending (#${d.pending}).` : '';
+  return `${d.definition} Calculation: ${d.formula}.${pending}`.replace(/\.\./g, '.');
 }

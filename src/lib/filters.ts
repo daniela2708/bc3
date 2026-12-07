@@ -47,7 +47,7 @@ export type SubTab = 'current' | 'A' | 'B';
 export const SUBTAB_IDS: readonly SubTab[] = ['current', 'A', 'B'];
 export const DEFAULT_SUBTAB: SubTab = 'current';
 
-export type TabId = 'hotbuy' | 'other' | 'post' | 'history' | 'shopper' | 'trend';
+export type TabId = 'hotbuy' | 'other' | 'post' | 'history' | 'shopper' | 'trend' | 'scorecard';
 /**
  * The tabs: the views of the requirements workbook, in its order, without Promo Funding: that view is not part of this
  * dashboard (#2: vendor funding analytics live in the DNP tool), so tab=funding is not a valid tab and opens the default.
@@ -59,6 +59,8 @@ export const TABS: { id: TabId; label: string }[] = [
   { id: 'history', label: 'Promo History' },
   { id: 'shopper', label: 'Promo Shopper Impact' },
   { id: 'trend', label: 'Promo Run Trend' },
+  // Requested in the prototype review (Nov 30): one sortable table of every promotion at price group level.
+  { id: 'scorecard', label: 'Scorecard' },
 ];
 
 export type FilterKey =
@@ -83,6 +85,7 @@ const VIEW_FILTERS: Record<TabId, FilterKey[]> = {
   trend: ['dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'event'],
   history: ['dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'adType', 'depthBand', 'holiday'],
   shopper: ['dept', 'cat', 'sub', 'pg', 'item', 'promoType', 'event'],
+  scorecard: ['dept', 'cat', 'sub', 'pg', 'item', 'vb', 'promoType', 'event'],
 };
 export const NOT_IN_VIEW = 'Not a filter for this view in the requirements workbook.';
 
@@ -302,6 +305,11 @@ export interface FilterState {
   pg: number;
   /** Items from a pasted UPC / PLU list (kept out of the URL). */
   codes: number[];
+  /**
+   * Include price group (price association) links: a pasted item brings in every item of its price group. On by default
+   * (prototype review, Nov 30); off = only the items pasted.
+   */
+  pgLinks: boolean;
   item: number;
   /** Vendor / Brand: '' (all), 'v:<idx>' or 'b:<idx>'. */
   vb: string;
@@ -334,6 +342,7 @@ export const DEFAULT_STATE: FilterState = {
   sub: -1,
   pg: -1,
   codes: [],
+  pgLinks: true,
   item: -1,
   vb: '',
   promoType: 'all',
@@ -480,6 +489,7 @@ export function toQuery(s: FilterState): string {
   if (s.sp !== DEFAULT_SUBTAB) p.set('sp', s.sp);
   if (s.rollup !== 'event') p.set('ru', s.rollup);
   if (s.sel >= 0) p.set('sel', String(s.sel));
+  if (!s.pgLinks) p.set('pl', '0');
   const cols = Object.entries(s.cols)
     .map(([t, keys]) => `${t}:${keys.join('.')}`)
     .join(';');
@@ -548,6 +558,7 @@ export function fromQuery(query: string, eventCount: number): FilterState {
   s.sp = oneOf(p.get('sp'), SUBTAB_IDS) ?? DEFAULT_SUBTAB;
   s.rollup = oneOf(p.get('ru'), ROLLUPS) ?? 'event';
   s.sel = intIn(p.get('sel'), 0, eventCount - 1) ?? -1;
+  s.pgLinks = p.get('pl') !== '0';
   const colsRaw = p.get('cols');
   if (colsRaw && colsRaw.length <= 1000) {
     for (const part of colsRaw.split(';').slice(0, 10)) {

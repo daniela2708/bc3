@@ -19,6 +19,17 @@ export interface Scope {
   types: PromoType[];
 }
 
+/**
+ * Items of a pasted UPC / PLU list. With price group links on (default), every item of each pasted item's price group
+ * is included; off, only the items pasted. Order and duplicates do not matter.
+ */
+export function expandCodes(codes: number[], pgLinks: boolean): number[] {
+  if (!pgLinks) return [...new Set(codes)];
+  const out = new Set<number>();
+  for (const i of codes) for (const j of PRICE_GROUPS[ITEMS[i].pg].items) out.add(j);
+  return [...out];
+}
+
 /** Items that pass the product filters, or null when none of them is set. */
 export function itemMaskOf(s: FilterState): Uint8Array | null {
   const on = (k: Parameters<typeof usesFilter>[1]) => usesFilter(s.tab, k);
@@ -29,7 +40,7 @@ export function itemMaskOf(s: FilterState): Uint8Array | null {
   const vb = on('vb') ? s.vb : '';
   const codes = on('pg') ? s.codes : [];
   if (dept < 0 && cat < 0 && sub < 0 && item < 0 && !vb && codes.length === 0) return null;
-  const codeSet = new Set(codes);
+  const codeSet = new Set(expandCodes(codes, s.pgLinks));
   const mask = new Uint8Array(ITEMS.length);
   for (const it of ITEMS) {
     if (dept >= 0 && it.dept !== dept) continue;

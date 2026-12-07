@@ -263,6 +263,8 @@ export function FilterCard() {
           sub={state.sub}
           onPg={(pg) => update(actions.pg(pg))}
           onCodes={(c) => update(actions.codes(c))}
+          pgLinks={state.pgLinks}
+          onPgLinks={(on) => update((s) => ({ ...s, pgLinks: on, sel: -1, event: -1 }))}
           disabledReason={offReason(tab, 'pg')}
         />
         <SkuSearch item={state.item} onSelect={(i) => update(actions.item(i))} disabledReason={offReason(tab, 'item')} />

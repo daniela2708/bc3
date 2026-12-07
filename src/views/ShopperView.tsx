@@ -10,13 +10,14 @@ import { InfoTip, Pending, Var } from '../components/ui';
 import { PRICE_GROUPS } from '../data/products';
 import { EVENTS, PROMO_LABEL } from '../data/promos';
 import { baselineText } from '../lib/baseline';
+import { kpiTip } from '../lib/definitions';
 import { eventOptions } from '../lib/eventPick';
 import { INTENSITY, INTENSITY_CHIP, intensityBand } from '../lib/fatigue';
 import { useFilters } from '../lib/filterStore';
 import { count, moneyUnit, pct, pctChange } from '../lib/format';
 import type { EventCtx } from '../lib/metrics';
 import { getScope } from '../lib/selectors';
-import { deriveShopper, eventShopper, REPEAT_WINDOW_DAYS, shopperOf, type ShopperMetrics } from '../lib/shopper';
+import { deriveShopper, eventShopper, phaseChange, REPEAT_WINDOW_DAYS, shopperOf, type ShopperMetrics } from '../lib/shopper';
 import { categoryIntensity } from '../lib/shopperDetail';
 import { categorySummary, nextSubTab, PROPOSAL_CHIP, PROPOSALS, subTabLabel, type Proposal } from '../lib/shopperProposals';
 import { VIEW_INFO } from '../lib/viewInfo';
@@ -72,17 +73,21 @@ function eventRows(list: { e: number; m: ShopperMetrics }[], selected = -1, onSe
   }));
 }
 
+/** (i) after a column name with the KPI's workbook definition (prototype review, Nov 30). */
+const defCol = (key: string, label: string, text: string, extra: Partial<HierCol> = {}): HierCol => ({ key, label, headExtra: <InfoTip text={text} label={`${label} definition`} below />, ...extra });
+const BASKET_LIFT_TIP = 'Baskets (transactions) that include the promoted item vs. the same buyers’ usual.';
+
 const EVENT_COLS: HierCol[] = [
   { key: 'dates', label: 'Dates', left: true },
-  { key: 'buyers', label: 'Promo Buyer Count' },
-  { key: 'basketLift', label: 'Basket lift %', title: 'Baskets (transactions) that include the promoted item vs. the same buyers’ usual.' },
-  { key: 'basket', label: 'Avg Basket Size $' },
-  { key: 'spend', label: 'Spend Change %' },
-  { key: 'upb', label: 'Units per Basket' },
-  { key: 'ntc', label: 'New-to-Category %' },
-  { key: 'trips', label: 'Category Trips' },
-  { key: 'txn', label: 'Transaction Count' },
-  { key: 'repeat', label: 'Repeat Purchase Rate %', title: `Level 2 (not MVP): bought again at regular price within ${REPEAT_WINDOW_DAYS} days.` },
+  defCol('buyers', 'Promo Buyer Count', kpiTip('buyers')),
+  defCol('basketLift', 'Basket lift %', BASKET_LIFT_TIP),
+  defCol('basket', 'Avg Basket Size $', kpiTip('basket')),
+  defCol('spend', 'Spend Change %', kpiTip('spend')),
+  defCol('upb', 'Units per Basket', kpiTip('upb')),
+  defCol('ntc', 'New-to-Category %', kpiTip('ntc')),
+  defCol('trips', 'Category Trips', kpiTip('trips')),
+  defCol('txn', 'Transaction Count', kpiTip('txn')),
+  defCol('repeat', 'Repeat Purchase Rate %', `${kpiTip('repeat')} Level 2 (not MVP): bought again at regular price within ${REPEAT_WINDOW_DAYS} days.`),
 ];
 
 function TableCard({ label, title, sub, tags = true, children }: { label: string; title: ReactNode; sub: ReactNode; tags?: boolean; children: ReactNode }) {
@@ -303,9 +308,9 @@ function CategoryPanel({ events, ctx, range }: { events: number[]; ctx: EventCtx
           hierarchy="Category"
           columns={[
             { key: 'events', label: 'Events' },
-            { key: 'buyers', label: 'Promo Buyer Count' },
-            { key: 'basket', label: 'Avg Basket Size $' },
-            { key: 'ntc', label: 'New-to-Category Buyers %' },
+            defCol('buyers', 'Promo Buyer Count', kpiTip('buyers')),
+            defCol('basket', 'Avg Basket Size $', kpiTip('basket')),
+            defCol('ntc', 'New-to-Category Buyers %', kpiTip('ntc')),
             { key: 'prev', label: 'Buyers vs. previous week %', title: PREV_TIP },
             { key: 'ly', label: 'Buyers vs. same week LY %', title: LY_TIP },
             { key: 'intensity', label: 'Promo intensity %', title: `${INTENSITY_CHIP}: watch ${pct(INTENSITY.watch, 0)}, flag ${pct(INTENSITY.flag, 0)}.` },
@@ -329,6 +334,12 @@ function CategoryPanel({ events, ctx, range }: { events: number[]; ctx: EventCtx
 // ---------------------------------------------------------------- B · Event detail
 
 const B_CHART_HEIGHT = 260;
+
+/** Event detail: one chart per measure, the same measure before, during and after the promo (prototype review, Nov 30). */
+const PHASE_CHARTS = [
+  { key: 'buyers' as const, title: 'Promo buyers before, during and after', label: 'Promo buyers', color: C.s1 },
+  { key: 'baskets' as const, title: 'Baskets with the item before, during and after', label: 'Baskets with the item', color: C.s3 },
+];
 
 function EventPanel({ events, ctx, selected, onSelect }: { events: number[]; ctx: EventCtx; selected: number; onSelect: (e: number) => void }) {
   const per = useMemo(() => events.map((e) => ({ e, m: deriveShopper(eventShopper(EVENTS[e], ctx)) })), [events, ctx]);
@@ -359,28 +370,29 @@ function EventPanel({ events, ctx, selected, onSelect }: { events: number[]; ctx
       </div>
       <KeyFigures tags={<SettingTags block="tiles" />} caption={`${name} · ${ev.id} · ${PROMO_LABEL[ev.type]} · ${eventDates(ev)}`} tiles={tiles} />
       <PrivacyNotes ctx={ctx} />
-      <ChartGrid cols={1}>
-        <ChartCard
-          title="Buyers and baskets before, during and after"
-          subtitle={`${name}, ${ev.id}`}
-          tags={<SettingTags block="panels" />}
-          legend={[
-            { label: 'Promo buyers', color: C.s1, kind: 'rect' },
-            { label: 'Baskets with the item', color: C.s3, kind: 'rect' },
-          ]}
-          table={{ head: ['Window', 'Promo buyers', 'Baskets with the item'], rows: phases.map((p) => [p.x, p.buyers === null ? '—' : Math.round(p.buyers), p.baskets === null ? '—' : Math.round(p.baskets)]) }}
-          tableNote="Before = the same buyers' usual over the baseline window, scaled to the promo days; after = the 4 weeks after the promo, scaled to the promo days (— until they have passed). Shading: baseline, promo and after windows."
-          height={B_CHART_HEIGHT}
-        >
-          <PhaseBars
-            data={phases}
-            series={[
-              { key: 'buyers', label: 'Promo buyers', color: C.s1 },
-              { key: 'baskets', label: 'Baskets with the item', color: C.s3 },
-            ]}
-            format={count}
-          />
-        </ChartCard>
+      <ChartGrid cols={2}>
+        {PHASE_CHARTS.map((c) => {
+          const vals = phases.map((p) => p[c.key]);
+          const rows = phases.map((p, i) => [p.x, vals[i] === null ? '—' : Math.round(vals[i]!), i === 0 ? '' : pctChange(phaseChange(vals[i], vals[0]))]);
+          return (
+            <ChartCard
+              key={c.key}
+              title={c.title}
+              subtitle={`${name}, ${ev.id}`}
+              tags={<SettingTags block="panels" />}
+              table={{ head: ['Window', c.label, '% vs. before'], rows }}
+              tableNote="Before = the same buyers' usual over the baseline window, scaled to the promo days; after = the 4 weeks after the promo, scaled to the promo days (— until they have passed). Above each bar: its value and, for During and After, the % change vs. Before."
+              height={B_CHART_HEIGHT}
+            >
+              <PhaseBars
+                data={phases}
+                series={[{ key: c.key, label: c.label, color: c.color }]}
+                format={count}
+                barLabels={(i, v) => (v === null ? ['—'] : i === 0 ? [count(v)] : [count(v), `${pctChange(phaseChange(v, vals[0]))} vs. before`])}
+              />
+            </ChartCard>
+          );
+        })}
       </ChartGrid>
       <TableCard
         label="All events"

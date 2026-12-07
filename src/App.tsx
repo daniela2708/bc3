@@ -12,6 +12,7 @@ const PostPromoView = lazyWithReload(() => import('./views/PostPromoView'));
 const RunTrendView = lazyWithReload(() => import('./views/RunTrendView'));
 const HistoryView = lazyWithReload(() => import('./views/HistoryView'));
 const ShopperView = lazyWithReload(() => import('./views/ShopperView'));
+const ScorecardView = lazyWithReload(() => import('./views/ScorecardView'));
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -78,6 +79,8 @@ function Shell() {
         return <HistoryView />;
       case 'shopper':
         return <ShopperView />;
+      case 'scorecard':
+        return <ScorecardView />;
       default:
         return <PerformanceView variant="hotbuy" />;
     }

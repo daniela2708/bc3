@@ -393,11 +393,45 @@ export interface Dept {
   basket: number;
   cats: number[];
 }
+/**
+ * Category managers for the Scorecard (prototype review, Nov 30). Fictional labels, not people: dummy data only. Each
+ * category has one; the real assignment would come from the Weis merchandising hierarchy.
+ */
+export const CATEGORY_MANAGERS: string[] = ['CM 1 · Snacks & Beverages', 'CM 2 · Center Store', 'CM 3 · Dairy & Frozen', 'CM 4 · HBC & GM', 'CM 5 · Meat', 'CM 6 · Produce'];
+const CM_BY_CATEGORY: Record<string, number> = {
+  Snacks: 0,
+  Candy: 0,
+  Beverages: 0,
+  Breakfast: 1,
+  'Pasta & Sauce': 1,
+  Yogurt: 2,
+  Cheese: 2,
+  Milk: 2,
+  'Frozen Pizza': 2,
+  'Ice Cream': 2,
+  'Oral Care': 3,
+  'Hair Care': 3,
+  'Pain Relief': 3,
+  'Household Cleaning': 3,
+  'Paper Products': 3,
+  Beef: 4,
+  Chicken: 4,
+  Fruit: 5,
+  Vegetables: 5,
+};
+function cmOf(category: string): number {
+  const cm = CM_BY_CATEGORY[category];
+  if (cm === undefined) throw new Error(`No category manager for category ${category}`);
+  return cm;
+}
+
 export interface Cat {
   idx: number;
   dept: number;
   name: string;
   subs: number[];
+  /** Category manager (fictional, dummy data): index in CATEGORY_MANAGERS. */
+  cm: number;
 }
 export interface Sub {
   idx: number;
@@ -469,7 +503,7 @@ for (const d of CATALOG) {
   const dept: Dept = { idx: DEPTS.length, name: d.name, gm: d.gm, basket: d.basket, cats: [] };
   DEPTS.push(dept);
   for (const c of d.cats) {
-    const cat: Cat = { idx: CATS.length, dept: dept.idx, name: c.name, subs: [] };
+    const cat: Cat = { idx: CATS.length, dept: dept.idx, name: c.name, subs: [], cm: cmOf(c.name) };
     CATS.push(cat);
     dept.cats.push(cat.idx);
     for (const s of c.subs) {

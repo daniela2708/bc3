@@ -218,3 +218,8 @@ export function shopperOf(events: number[], ctx: EventCtx): ShopperMetrics {
   const s = events.reduce((acc, i) => addShopper(acc, eventShopper(EVENTS[i], ctx)), emptyShopper());
   return deriveShopper({ ...s, storeTxns: storeTxnsOf(events) });
 }
+
+/** Event detail charts: change of a measure vs. Before; null when either value is missing or Before is zero. */
+export function phaseChange(v: number | null, before: number | null): number | null {
+  return v === null || before === null || before === 0 || !Number.isFinite(v) || !Number.isFinite(before) ? null : v / before - 1;
+}

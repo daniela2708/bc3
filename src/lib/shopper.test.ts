@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../data/promos';
 import type { EventCtx } from './metrics';
-import { deriveShopper, emptyShopper, eventShopper, shopperOf, storeTxnsOf } from './shopper';
+import { phaseChange, deriveShopper, emptyShopper, eventShopper, shopperOf, storeTxnsOf } from './shopper';
 
 const ctx: EventCtx = { baselineWeeks: 4, level: 'category', itemMask: null, storeShare: null };
 
@@ -33,5 +33,16 @@ describe('Promo Shopper Impact (aggregates only)', () => {
     expect(m.spendChange).toBeNull();
     expect(m.repeatRate).toBeNull();
     expect(m.newToCat).toBeNull();
+  });
+});
+
+describe('Event detail: change vs. Before (Nov 30)', () => {
+  it('is the ratio to Before, and null when Before is zero or a value is missing', () => {
+    expect(phaseChange(120, 100)).toBeCloseTo(0.2);
+    expect(phaseChange(80, 100)).toBeCloseTo(-0.2);
+    expect(phaseChange(50, 0)).toBeNull();
+    expect(phaseChange(null, 100)).toBeNull();
+    expect(phaseChange(100, null)).toBeNull();
+    expect(phaseChange(Number.NaN, 100)).toBeNull();
   });
 });

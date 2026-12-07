@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { AD_WEEK, AD_WEEK_RULE, AS_OF_DAY, adWeekEnd, adWeekOfDay, adWeekStart, dayFromYMD, LAST_COMPLETE_AD_WEEK, snapToAdWeekStart, weekday } from '../data/calendar';
 import { baselineWeeksFor, effectiveBaseline, PROPOSED_BASELINE_BY_TYPE, viewBaselineDefault } from './baseline';
 import { EVENTS } from '../data/promos';
-import { ITEMS } from '../data/products';
+import { CATEGORY_MANAGERS, CATS, ITEMS, PRICE_GROUPS } from '../data/products';
 import { BASE_TIME, DEFAULT_STATE, fromQuery, NOT_IN_VIEW, offReason, periodControlLabel, rangeHint, resolveTime, ROLLING_OPTS, rollingLabel, TABS, toQuery, usesFilter, type FilterState } from './filters';
-import { getScope, itemMaskOf, storeShareOf } from './selectors';
+import { expandCodes, getScope, itemMaskOf, storeShareOf } from './selectors';
 
 const state = (patch: Partial<FilterState>): FilterState => ({ ...structuredClone(DEFAULT_STATE), ...patch });
 
@@ -81,9 +81,10 @@ describe('URL state', () => {
     expect(s.cols.a).toEqual([]);
     expect(fromQuery('x'.repeat(3000), EVENTS.length)).toEqual(DEFAULT_STATE);
   });
-  it('six tabs without Promo Funding (#2); tab=funding opens the default tab and funding filters are ignored', () => {
-    expect(TABS.map((t) => t.id)).toEqual(['hotbuy', 'other', 'post', 'history', 'shopper', 'trend']);
-    expect(TABS.map((t) => t.label)).toEqual(['Hot Buy Performance', 'Other Promo Performance', 'Post-Promo Trend', 'Promo History', 'Promo Shopper Impact', 'Promo Run Trend']);
+  it('seven tabs, the Scorecard last (Nov 30), without Promo Funding (#2); tab=funding opens the default tab and funding filters are ignored', () => {
+    expect(TABS.map((t) => t.id)).toEqual(['hotbuy', 'other', 'post', 'history', 'shopper', 'trend', 'scorecard']);
+    expect(TABS.map((t) => t.label)).toEqual(['Hot Buy Performance', 'Other Promo Performance', 'Post-Promo Trend', 'Promo History', 'Promo Shopper Impact', 'Promo Run Trend', 'Scorecard']);
+    expect(fromQuery('tab=scorecard', EVENTS.length).tab).toBe('scorecard');
     expect(fromQuery('tab=funding', EVENTS.length)).toEqual(DEFAULT_STATE);
     expect(fromQuery('tab=funding&fu=bill&funding=scan', EVENTS.length)).toEqual(DEFAULT_STATE);
     const s = fromQuery('tab=other&fu=bill&fundingType=other', EVENTS.length);
@@ -196,6 +197,29 @@ describe('scope', () => {
     const all = { time: { ...BASE_TIME, mode: 'all' as const } };
     const legacy = { ...state({ tab: 'hotbuy', ...all }), funding: 'bill' } as unknown as FilterState;
     expect(getScope(legacy).events).toEqual(getScope(state({ tab: 'hotbuy', ...all })).events);
+  });
+  it('price group links (default on): a pasted item brings in its whole price group; off keeps only the pasted items', () => {
+    const pg = PRICE_GROUPS.find((p) => p.items.length > 1)!;
+    const pasted = [pg.items[0]];
+    expect(DEFAULT_STATE.pgLinks).toBe(true);
+    const on = itemMaskOf(state({ tab: 'other', codes: pasted }))!;
+    expect(pg.items.every((i) => on[i] === 1)).toBe(true);
+    const off = itemMaskOf(state({ tab: 'other', codes: pasted, pgLinks: false }))!;
+    expect(pg.items.filter((i) => off[i] === 1)).toEqual(pasted);
+    expect(expandCodes([pg.items[0], pg.items[0]], false)).toEqual([pg.items[0]]);
+    expect(expandCodes([], true)).toEqual([]);
+  });
+  it('price group links: only "pl=0" turns them off in the URL; anything else keeps the default', () => {
+    expect(toQuery(state({ pgLinks: false }))).toMatch(/(^|&)pl=0(&|$)/);
+    expect(toQuery(state({}))).not.toMatch(/(^|&)pl=/);
+    expect(fromQuery('pl=0', EVENTS.length).pgLinks).toBe(false);
+    for (const v of ['1', 'false', 'off', '<x>', '']) expect(fromQuery(`pl=${encodeURIComponent(v)}`, EVENTS.length).pgLinks).toBe(true);
+  });
+  it('Scorecard: every promo type, and every category has a (fictional) category manager', () => {
+    const sc = getScope(state({ tab: 'scorecard', time: { ...BASE_TIME, mode: 'all' as const } }));
+    expect(new Set(sc.events.map((e) => EVENTS[e].type)).size).toBe(new Set(EVENTS.map((e) => e.type)).size);
+    expect(CATS.every((c) => c.cm >= 0 && c.cm < CATEGORY_MANAGERS.length)).toBe(true);
+    expect(new Set(CATS.map((c) => c.cm)).size).toBe(CATEGORY_MANAGERS.length);
   });
   it('an empty pasted list filters nothing', () => {
     expect(itemMaskOf(state({ codes: [] }))).toBeNull();

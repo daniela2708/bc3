@@ -70,6 +70,15 @@ export const VIEW_INFO: Record<TabId, ViewInfo> = {
     validate:
       'Symphony AI cannot be a data source, only a reference for comparison (#12); shopper metrics are calculated from the Weis T-log and Club Card tables. Household vs. card level per metric (#16). New-to-category logic from a third-party system (#11). About 6 to 8 core metrics, which ones pending (#9). Rewards and loyalty campaigns are out of scope.',
   },
+  scorecard: {
+    objective: 'Every promotion at price group level in one sortable table: which promotions added the most, and the least, to the category.',
+    priority: 'Must Have',
+    priorityNote: 'Requested in the prototype review',
+    question: 'Which promotions paid off for the category, and which were the worst for each category manager?',
+    story:
+      'No user story in the workbook. Requested in the prototype review: one table per promotion at price group level with Category Incremental Sales $, Cannibalized Sales $, Net Incremental Sales $ and Net Incremental GM $, every column sortable, for example to see the 5 worst promotions of a category manager.',
+    validate: 'Cannibalization (#3), baseline (#4), margin scope and funding (#7). Category managers are fictional labels in the dummy data.',
+  },
 };
 
 /** A workbook view that is not a tab of this dashboard, listed in the KPI definitions dialog with the reason. */
