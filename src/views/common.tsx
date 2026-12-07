@@ -7,7 +7,7 @@ import { Field, HowItWorks, Impact, InfoTip, Pending, Segmented } from '../compo
 import { formatDay, shortDay } from '../data/calendar';
 import { CATS, DEPTS, ITEMS, itemCode, PRICE_GROUPS, SUBS } from '../data/products';
 import { AD_LABEL, EVENTS, EVENTS_BY_PG, PROMO_LABEL, type PromoEvent } from '../data/promos';
-import { FUNDING_BEHIND_SCENES, RANDOM_WEIGHT_NOTE } from '../lib/definitions';
+import { FUNDING_BEHIND_SCENES, withRandomWeightNote } from '../lib/definitions';
 import { belowFloor, daysSincePreviousPromo, FATIGUE_CHIP, FATIGUE_INFO, FATIGUE_LABEL, FATIGUE_RULE, fatigueCheck, fatigueReasons, FLOOR_LABEL, FLOOR_RULE, floorText, promosInLast52Weeks, WATCH_LABEL } from '../lib/fatigue';
 import { HoverCard } from '../components/HoverCard';
 import type { Rollup } from '../lib/filters';
@@ -123,7 +123,7 @@ export interface MetricCol extends HierCol {
 
 const PENDING_TITLE = (q: number) => `Definition pending (#${q})`;
 /** Column tooltip for margin metrics: the pending questions plus the random weight note (#15). */
-const MARGIN_TITLE = (pending: string) => `${pending}. ${RANDOM_WEIGHT_NOTE}`;
+const MARGIN_TITLE = (pending: string) => withRandomWeightNote(`${pending}.`);
 const LEVEL2_TITLE = 'Level 2 · not MVP';
 
 /** The events of an event's price group, for the promo fatigue columns. */
@@ -138,7 +138,7 @@ export const METRIC_COLS: Record<string, MetricCol> = {
   events: { key: 'events', label: 'Events', group: 'Promo', cell: (m) => count(m.events), sort: (m) => m.events },
   gross: { key: 'gross', label: 'Gross Sales $', group: 'Sales', cell: (m) => moneyCompact(m.gross), sort: (m) => m.gross },
   net: { key: 'net', label: 'Net Customer Sales $', group: 'Sales', cell: (m) => moneyCompact(m.net), sort: (m) => m.net },
-  units: { key: 'units', label: 'Promo Units', group: 'Sales', title: `Random-weight items count pounds, as in Total Volume (UC2). ${RANDOM_WEIGHT_NOTE}`, cell: (m) => unitsText(m.units), sort: (m) => m.units.ea + m.units.lb },
+  units: { key: 'units', label: 'Promo Units', group: 'Sales', title: withRandomWeightNote(`Random-weight items count pounds, as in Total Volume (UC2).`), cell: (m) => unitsText(m.units), sort: (m) => m.units.ea + m.units.lb },
   avgRetail: { key: 'avgRetail', label: 'Avg Promo Retail $', group: 'Sales', cell: (m) => (m.avgRetail.ea ?? m.avgRetail.lb) === null ? DASH : `$${(m.avgRetail.ea ?? m.avgRetail.lb)!.toFixed(2)}${m.avgRetail.lb !== null ? ' / lb' : ''}`, sort: (m) => uomFirst(m.avgRetail) },
   baseSales: { key: 'baseSales', label: 'Baseline Sales $', group: 'Baseline', title: PENDING_TITLE(4), cell: (m) => moneyCompact(m.baseSales), sort: (m) => m.baseSales },
   baseUnits: { key: 'baseUnits', label: 'Baseline Units', group: 'Baseline', title: PENDING_TITLE(4), defaultHidden: true, cell: (m) => unitsText(m.baseUnits), sort: (m) => m.baseUnits.ea + m.baseUnits.lb },
@@ -151,7 +151,7 @@ export const METRIC_COLS: Record<string, MetricCol> = {
   baseGm: { key: 'baseGm', label: 'Baseline GM $', group: 'Margin', title: MARGIN_TITLE('Definition pending (#4; also #7)'), defaultHidden: true, cell: (m) => moneyCompact(m.baseGm), sort: (m) => m.baseGm },
   netGm: { key: 'netGm', label: 'Net GM $', group: 'Margin', title: `${FUNDING_BEHIND_SCENES} ${MARGIN_TITLE(PENDING_TITLE(7))}`, cell: (m) => moneyCompact(m.netGm), sort: (m) => m.netGm },
   catIncSales: { key: 'catIncSales', label: 'Category Incremental Sales $', group: 'Category', cell: (m) => orPg(m, <Impact value={m.catIncSales} compact />), sort: (m) => m.catIncSales },
-  catIncGm: { key: 'catIncGm', label: 'Category Incremental GM $', group: 'Category', title: `Category level, before vendor funding. Whether to include funding is pending (#7). ${RANDOM_WEIGHT_NOTE}`, defaultHidden: true, cell: (m) => orPg(m, <Impact value={m.catIncGm} compact />), sort: (m) => m.catIncGm },
+  catIncGm: { key: 'catIncGm', label: 'Category Incremental GM $', group: 'Category', title: withRandomWeightNote(`Category level, before vendor funding. Whether to include funding is pending (#7).`), defaultHidden: true, cell: (m) => orPg(m, <Impact value={m.catIncGm} compact />), sort: (m) => m.catIncGm },
   cannSales: { key: 'cannSales', label: 'Cannibalized Sales $', group: 'Category', title: PENDING_TITLE(3), cell: (m) => orPg(m, <Impact value={m.cannSales} compact />), sort: (m) => m.cannSales },
   cannRate: { key: 'cannRate', label: 'Cannibalization Rate %', group: 'Category', title: PENDING_TITLE(3), cell: (m) => orPg(m, uomPct(m.cannRate)), sort: (m) => uomFirst(m.cannRate) },
   netIncSales: { key: 'netIncSales', label: 'Net Incremental Sales $', group: 'Category', cell: (m) => orPg(m, <Impact value={m.netIncSales} compact />), sort: (m) => m.netIncSales },

@@ -11,9 +11,9 @@ import { EVENTS, PROMO_LABEL } from '../data/promos';
 import { useFilters } from '../lib/filterStore';
 import { moneyAxis, moneyCompact, moneyTile, moneyUnit, pct, pctChange, signedMoney, signedMoneyTile, volumeCompact } from '../lib/format';
 import { baselineText } from '../lib/baseline';
-import { FUNDING_BEHIND_SCENES, PROMO_SCORE_PENDING, RANDOM_WEIGHT_NOTE } from '../lib/definitions';
+import { FUNDING_BEHIND_SCENES, PROMO_SCORE_PENDING, withRandomWeightNote } from '../lib/definitions';
 import { averageScore, hotBuyScores, resultsOf } from '../lib/hotBuyScore';
-import { SCORE_MARGIN_NOTE, SCORE_METHOD, SCORE_WINDOW_NOTE, verdictCountText } from '../lib/scoring';
+import { SCORE_METHOD, verdictCountText } from '../lib/scoring';
 import { CANN_LEVELS, derive, eventAgg, sumAggs } from '../lib/metrics';
 import { SALES_COLUMNS } from '../lib/series';
 import { ALL_EVENTS, bridgeEvent, bridgeSteps, chartEvent, eventOptions, selectedInTable } from '../lib/eventPick';
@@ -133,7 +133,7 @@ export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
       info: 'Gross Sales (before discounts) and Net Customer Sales (after discounts) of the promoted items on promo days.',
       pair: salesPair(all.gross, all.net, basis),
     },
-    { label: 'Promo Units', info: `Units (ea) and pounds (lb) sold on promo days; random-weight items count pounds, as in Total Volume (UC2). Never added together. ${RANDOM_WEIGHT_NOTE}`, ...unitsTile(all.units), sub: `Baseline ${all.baseUnits.ea > 0 ? volumeCompact(all.baseUnits.ea, 'ea') : volumeCompact(all.baseUnits.lb, 'lb')}` },
+    { label: 'Promo Units', info: withRandomWeightNote(`Units (ea) and pounds (lb) sold on promo days; random-weight items count pounds, as in Total Volume (UC2). Never added together.`), ...unitsTile(all.units), sub: `Baseline ${all.baseUnits.ea > 0 ? volumeCompact(all.baseUnits.ea, 'ea') : volumeCompact(all.baseUnits.lb, 'lb')}` },
     {
       label: 'Sales Lift and Unit Lift',
       labelNode: (
@@ -148,7 +148,7 @@ export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
     },
     {
       label: 'Promo GM $ and GM %',
-      info: `${basisWord(basis)} − cost of goods sold. Cost (#15): DC items use the DC average cost minus scan-downs; DSD items the replacement cost that day. GM % = GM $ ÷ ${basisWord(basis)}; denominator pending (#5). Margin scope pending (#7). ${RANDOM_WEIGHT_NOTE}`,
+      info: withRandomWeightNote(`${basisWord(basis)} − cost of goods sold. Cost (#15): DC items use the DC average cost minus scan-downs; DSD items the replacement cost that day. GM % = GM $ ÷ ${basisWord(basis)}; denominator pending (#5). Margin scope pending (#7).`),
       value: moneyTile(all.gm),
       sub: <>{pct(all.gmPct)} margin rate</>,
       pending: 15,
@@ -160,7 +160,7 @@ export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
           <Term id="netIncremental">Net Incremental</Term> GM $
         </>
       ),
-      info: `${FUNDING_BEHIND_SCENES} Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $ (#7: scan-downs at the expected amount, bill-backs only for DSD items, no slotting or lump sums; DC scan-downs are already in the cost, #15). The main "did it pay off" number. ${RANDOM_WEIGHT_NOTE}`,
+      info: withRandomWeightNote(`${FUNDING_BEHIND_SCENES} Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $ (#7: scan-downs at the expected amount, bill-backs only for DSD items, no slotting or lump sums; DC scan-downs are already in the cost, #15). The main "did it pay off" number.`),
       value: signedMoneyTile(all.netIncGm),
       sub: <>{losers.length} of {perEvent.length} below zero</>,
       pending: 7,
@@ -169,7 +169,7 @@ export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
       ? [
           {
             label: 'Hot Buy Score',
-            info: `Average of the Hot Buys in the selection, 0–100, and how many got each verdict. ${SCORE_WINDOW_NOTE} ${SCORE_MARGIN_NOTE} ${SCORE_METHOD}`,
+            info: `Average of the Hot Buys in the selection, 0–100, and how many got each verdict. ${SCORE_METHOD}`,
             chip: <ScoreChip info={false} />,
             value: avgScore === null ? '—' : String(Math.round(avgScore)),
             sub: <span className="verdict-counts">{verdictCountText(resultsOf(scores))}</span>,

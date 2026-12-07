@@ -73,8 +73,7 @@ export function verdictOf(score: number): Verdict {
 }
 
 export const SCORE_WINDOW_NOTE = "The score uses the method's fixed 4-week pre-period; the Baseline window setting does not change it.";
-export const SCORE_MARGIN_NOTE = 'Margin is not part of the current scoring method; whether to add it is open (#19).';
-export const SCORE_METHOD = `Weis Hot Buy Scoring Framework: seven lift metrics (promo week vs. the 4 weeks before), each scored 0–100 points and weighted into a 0–100 score, rounded. Sales Lift and Unit Lift are scaled to the discount; the other five are directional. Verdict: ${VERDICTS.map((v) => `${v.label} ${v.range}`).join(', ')}. Hot Buys only; whether it applies to price locks is pending (#19). Sales at Net Customer Sales. ${SCORE_WINDOW_NOTE} ${SCORE_MARGIN_NOTE}`;
+export const SCORE_METHOD = `Weis Hot Buy Scoring Framework: seven lift metrics (promo week vs. the 4 weeks before), each scored 0–100 points and weighted into a 0–100 score, rounded. Sales Lift and Unit Lift are scaled to the discount; the other five are directional. Verdict: ${VERDICTS.map((v) => `${v.label} ${v.range}`).join(', ')}. Hot Buys only. Sales at Net Customer Sales. ${SCORE_WINDOW_NOTE} Margin is not part of the current method. Open (#19): the weights, whether the score applies to price locks and whether to add margin.`;
 
 const valid = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
 /** A usable discount: more than 0 and less than 100 %. */

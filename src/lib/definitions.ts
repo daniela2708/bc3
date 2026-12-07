@@ -7,7 +7,7 @@
  */
 import { FATIGUE_CHIP, FATIGUE_INFO, FATIGUE_RULE, FLOOR_RULE, INTENSITY, INTENSITY_CHIP } from './fatigue';
 import type { TabId } from './filters';
-import { methodText, SCORE_CHIP, SCORE_METHOD } from './scoring';
+import { methodText, SCORE_METHOD } from './scoring';
 import { LIFT_THRESHOLDS, THRESHOLD_CHIP } from './thresholds';
 
 /** The requirements workbook (file name only; the link to its internal location is not kept in the code). */
@@ -46,8 +46,17 @@ export const REVIEW_STATUS = 'Requested in the prototype review';
 /** Placeholder of the score for promotions that are not Hot Buys (prototype review, Nov 30): no calculation yet. */
 export const PROMO_SCORE_PENDING = 'Score for promotions that are not Hot Buys. Criteria to be defined by the business; they must consider the Post-Promo Trend.';
 
+const RANDOM_WEIGHT_TEXT = 'Random weight cost is being corrected; meat scope pending';
 /** Shown in the tooltips of Promo Units and of the margin metrics (#15). */
-export const RANDOM_WEIGHT_NOTE = 'Random weight cost is being corrected; meat scope pending (#15).';
+export const RANDOM_WEIGHT_NOTE = `${RANDOM_WEIGHT_TEXT} (#15).`;
+
+/**
+ * Appends the random weight note to a tooltip. Each open question is named once per tooltip (prototype review): when
+ * the text already cites #15, the note leaves its own "(#15)" out.
+ */
+export function withRandomWeightNote(text: string): string {
+  return `${text} ${/#15\b/.test(text) ? `${RANDOM_WEIGHT_TEXT}.` : RANDOM_WEIGHT_NOTE}`;
+}
 
 const PERF: TabId[] = ['hotbuy', 'other'];
 const NOT_IN_SHEET = 'Not in the current KPI sheet (#4)';
@@ -86,7 +95,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     definition: "Units sold of the promoted item(s) on the days the promotion is active.(within selected promo-timeframe)",
     formula: "Sum of units sold for promoted item(s) where sale date is between promo start and end date.",
     views: ['hotbuy', 'other', 'trend'],
-    note: `Random-weight items count pounds, as in Total Volume (UC2); each and pounds are never added together. ${RANDOM_WEIGHT_NOTE}`,
+    note: withRandomWeightNote(`Random-weight items count pounds, as in Total Volume (UC2); each and pounds are never added together.`),
   },
   {
     id: "baseSales",
@@ -176,7 +185,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     definition: "Gross margin dollars earned on the promoted item(s) during the promotion, before vendor promo funding.",
     formula: "Promo Sales $ − Cost of goods sold for promo units. Same GM definition as UC #2.",
     views: ['hotbuy', 'other', 'trend'],
-    note: `${COST_NOTE} ${RANDOM_WEIGHT_NOTE}`,
+    note: withRandomWeightNote(COST_NOTE),
     pending: 15,
     alsoPending: [7],
   },
@@ -188,7 +197,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     definition: "Gross margin rate on the promoted item(s) during the promotion.",
     formula: "Promo Gross Margin $ ÷ Promo Sales $",
     views: ['hotbuy', 'other', 'trend'],
-    note: `Ratio of totals. The denominator is pending (#5); the prototype divides by the selected sales basis (Net Customer Sales by default). ${RANDOM_WEIGHT_NOTE}`,
+    note: withRandomWeightNote(`Ratio of totals. The denominator is pending (#5); the prototype divides by the selected sales basis (Net Customer Sales by default).`),
     pending: 5,
     alsoPending: [7, 15],
   },
@@ -223,7 +232,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     definition: "Gross margin dollars on the promoted item(s) after adding vendor promo funding for the event.",
     formula: "Promo Gross Margin $ + Vendor Promo Funding $",
     views: PERF,
-    note: `${FUNDING_BEHIND_SCENES} ${FUNDING_NOTE} ${RANDOM_WEIGHT_NOTE}`,
+    note: withRandomWeightNote(`${FUNDING_BEHIND_SCENES} ${FUNDING_NOTE}`),
     pending: 7,
   },
   {
@@ -245,7 +254,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     definition: "Change in total subcategory / category gross margin dollars vs. baseline during the promotion.",
     formula: "Category / subcategory GM $ during promo days vs. the existing baseline. Confirm.",
     views: PERF,
-    note: `The prototype measures the category. Category level, before vendor funding. Whether to include funding is pending (#7). ${RANDOM_WEIGHT_NOTE}`,
+    note: withRandomWeightNote(`The prototype measures the category. Category level, before vendor funding. Whether to include funding is pending (#7).`),
     pending: 7,
   },
   {
@@ -288,7 +297,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     definition: "Promoted item incremental gross margin after cannibalization and vendor funding. The main 'did it pay off' number.",
     formula: "Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $",
     views: ['hotbuy', 'other', 'trend', 'history', 'scorecard'],
-    note: `${FUNDING_BEHIND_SCENES} ${FUNDING_NOTE} ${RANDOM_WEIGHT_NOTE}`,
+    note: withRandomWeightNote(`${FUNDING_BEHIND_SCENES} ${FUNDING_NOTE}`),
     pending: 7,
   },
   {
@@ -423,7 +432,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     definition: "Overall rating of a Hot Buy's success built from the core metrics. To be layered on after the core metrics are agreed.",
     formula: "Weighted score of agreed metrics (e.g., Net Incremental GM $, Lift %, Cannibalization Rate %). Weights to be defined.",
     views: ['hotbuy'],
-    note: `${SCORE_CHIP}. Metrics and weights (one config file, src/lib/scoring.ts): ${methodText()}. ${SCORE_METHOD} The Weights control switches between the Current and Proposed sets. Shown in Hot Buy Performance (tile with the count by verdict, table column with the verdict, Net Incremental GM $ next to it).`,
+    note: `${SCORE_METHOD} Metrics and weights (one config file, src/lib/scoring.ts): ${methodText()}. The Weights control switches between the Current and Proposed sets. Shown in Hot Buy Performance (tile with the count by verdict, table column with the verdict, Net Incremental GM $ next to it).`,
     status: `${REVIEW_STATUS} · business method`,
     pending: 19,
   },

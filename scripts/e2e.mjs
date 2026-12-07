@@ -160,6 +160,20 @@ async function main() {
     check(`${title}: no inline link to the KPI definitions`, inlineDefs.length === 0, JSON.stringify(inlineDefs));
     const [minTiles, maxTiles] = TILE_RANGE[tab] ?? [5, 8];
     check(`${title} renders`, !info.error && info.tiles >= minTiles && info.tiles <= maxTiles && info.pending > 0 && info.rows > 0, `${info.tiles} tiles · ${info.rows} table rows · ${info.charts} charts · ${info.pending} pending marks`);
+    // Each tooltip names an open question once (prototype review, Dec 7).
+    const repeatedRefs = await evaluate(`(() => {
+      const texts = [...document.querySelectorAll('#tab-panel [role=tooltip], .calc-settings [role=tooltip]')].map((t) => t.textContent)
+        .concat([...document.querySelectorAll('#tab-panel [title], .calc-settings [title]')].map((t) => t.getAttribute('title')));
+      const bad = [];
+      for (const t of texts) {
+        const seen = {};
+        for (const m of t.matchAll(/#(\\d+)\\b/g)) seen[m[1]] = (seen[m[1]] ?? 0) + 1;
+        const twice = Object.keys(seen).filter((q) => seen[q] > 1);
+        if (twice.length) bad.push('#' + twice.join(', #') + ' in: ' + t.slice(0, 90));
+      }
+      return { n: texts.length, bad };
+    })()`);
+    check(`${title}: no tooltip repeats its open-question number`, repeatedRefs.n > 0 && repeatedRefs.bad.length === 0, repeatedRefs.bad.slice(0, 3).join(' | ') || `${repeatedRefs.n} tooltips`);
     // HB5: "Download all (Excel)" at the top right builds one workbook: Filters first, then one tab per chart and table.
     const all = await evaluate(`(async () => {
       const btn = [...document.querySelectorAll('#tab-panel .view-actions button')].find((b) => b.textContent.includes('Download all (Excel)'));
@@ -515,7 +529,7 @@ async function main() {
   );
   check(
     'Hot Buy Score (i): fixed 4-week pre-period and margin not part of the method (#19)',
-    score.tileTip.includes("The score uses the method's fixed 4-week pre-period; the Baseline window setting does not change it.") && score.tileTip.includes('Margin is not part of the current scoring method; whether to add it is open (#19).'),
+    score.tileTip.includes("The score uses the method's fixed 4-week pre-period; the Baseline window setting does not change it.") && score.tileTip.includes('Margin is not part of the current method. Open (#19): the weights, whether the score applies to price locks and whether to add margin.'),
     score.tileTip,
   );
   check('Weights: "Current" by default in the Calculation settings bar; tile and table show the plain tag', score.weights === 'Current' && score.inBar && score.tags.length === 2 && score.tags.every((t) => t === 'Current weights'), JSON.stringify(score.tags));
