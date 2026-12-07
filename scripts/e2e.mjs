@@ -1007,6 +1007,25 @@ async function main() {
   );
   const scSettings = await evaluate(`document.querySelector('.scorecard-card .block-settings') ? ['in the table header'] : [...document.querySelectorAll('.calc-settings [role=group]')].map((g) => g.getAttribute('aria-label'))`);
   check('Scorecard: its baseline, sales basis and cannibalization controls live in the Calculation settings bar, in the Hot Buy Performance order, not in the table header', JSON.stringify(scSettings.map((x) => (x ?? '').split(' ')[0]).filter((w) => ['Baseline', 'Sales', 'Cannibalization'].includes(w))) === JSON.stringify(['Baseline', 'Sales', 'Cannibalization']), JSON.stringify(scSettings));
+  // Scorecard table header, as in the other views: title, chip and description on the left across the free width;
+  // Rows, Columns and Export to Excel on the right; the setting tags under the title; no controls inside the header.
+  const scHead = await evaluate(`(() => {
+    const card = document.querySelector('.scorecard-card'), head = card.querySelector('.table-head');
+    const r = (el) => el?.getBoundingClientRect();
+    const c = r(card), title = card.querySelector('.chart-title'), sub = card.querySelector('.table-head .chart-sub');
+    const lh = parseFloat(getComputedStyle(title).lineHeight) || 22;
+    const right = [head.querySelector('.rows-control'), ...card.querySelectorAll('.table-export .chart-view-btn')].map(r);
+    return {
+      titleLines: Math.round(r(title).height / lh),
+      chip: !!title.querySelector('.pending-chip'),
+      subWidth: Math.round(r(sub).width / c.width * 100),
+      subLines: Math.round(r(sub).height / (parseFloat(getComputedStyle(sub).lineHeight) || 18)),
+      rightSide: right.length === 3 && right.every((b) => b && b.left > c.left + c.width / 2),
+      tags: card.querySelectorAll('.table-head .block-tags .setting-tag').length,
+      controls: head.querySelectorAll('.block-settings, .calc-settings').length,
+    };
+  })()`);
+  check('Scorecard table header: title and chip on one line, description across the width in 1–2 lines, Rows / Columns / Export on the right, setting tags under the title, no controls in the header', scHead.titleLines <= 1 && scHead.chip && scHead.subWidth >= 50 && scHead.subLines <= 2 && scHead.rightSide && scHead.tags === 3 && scHead.controls === 0, JSON.stringify(scHead));
   await shootPage('scorecard.png');
 
   check('No console errors or exceptions', errors.length === 0, errors.slice(0, 3).join(' | '));
