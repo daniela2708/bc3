@@ -450,7 +450,8 @@ No encontré contraseñas, tokens ni llaves en el código. La contraseña de acc
 | PH4 | Hecho: chip "Definition pending · from Cognira"; la lógica actual se queda | bloque 3 |
 | PH2 | Hecho: nota abierta y línea "Definition pending" en Promo History | bloque 3 |
 | PH3 | Hecho: Below floor oculto (Fase 2); su lógica sigue en `fatigue.ts` | bloque 3 |
-| F2, PH1, PP1, HB5 | Pendientes (nice to have, sin aprobar) | — |
+| Detalle #7 | Hecho: el tooltip de Category Incremental GM $ nombra el pendiente #7 una sola vez | `5749890` |
+| F2, PH1, PP1, HB5 | Aprobados; en implementación | — |
 | PP2 | Fase 2, solo listado | — |
 | SI4 | Sin cambio | — |
 

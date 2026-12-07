@@ -819,6 +819,16 @@ async function main() {
     JSON.stringify({ withLinks, onlySku, skuUrl }),
   );
 
+  // Category Incremental GM $ tooltip: before vendor funding, open question #7 named once.
+  await send('Page.navigate', { url: `${base}/?tab=hotbuy&cols=hb:netIncGm.catIncGm` });
+  await until(`[...document.querySelectorAll('table.hier thead th')].some((t) => t.textContent.startsWith('Category Incremental GM $'))`, 'Category Incremental GM $ column');
+  const catGmTitle = await evaluate(`[...document.querySelectorAll('table.hier thead th')].find((t) => t.textContent.startsWith('Category Incremental GM $')).title`);
+  check(
+    'Category Incremental GM $ tooltip: "Category level, before vendor funding. Whether to include funding is pending (#7)." with #7 once',
+    catGmTitle.startsWith('Category level, before vendor funding. Whether to include funding is pending (#7).') && (catGmTitle.match(/#7/g) ?? []).length === 1,
+    catGmTitle,
+  );
+
   // SC1: Scorecard, every column sorts; grouped by category manager.
   await send('Page.navigate', { url: `${base}/?tab=scorecard&tm=all` });
   await until(`document.querySelectorAll('.scorecard-card table.hier tbody tr').length > 10`, 'Scorecard rows', 30000);
