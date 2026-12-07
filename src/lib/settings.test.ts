@@ -24,9 +24,9 @@ describe('calculation settings bar (layout rule 5)', () => {
     expect(barSettings('trend')).toEqual(['baseline', 'basis', 'cann']);
     // PP1: Sales basis now changes the sales chart and the Hot Buys below baseline table, so it moved to the bar.
     expect(barSettings('post')).toEqual(['baseline', 'basis']);
-    // Scorecard: every setting changes only its table, so the controls live in the table header.
-    expect(barSettings('scorecard')).toEqual([]);
-    expect(blockSettings('scorecard', 'table')).toEqual(['baseline', 'basis', 'cann']);
+    // Scorecard: a single table; its settings stay in the bar, in the Hot Buy Performance order, never in the table header.
+    expect(barSettings('scorecard')).toEqual(['baseline', 'basis', 'cann']);
+    expect(blockSettings('scorecard', 'table')).toEqual([]);
     expect(barSettings('shopper')).toEqual(['baseline']);
   });
   it('a setting that changes one block lives in that block: Cannibalization level in the Hot Buys below baseline table', () => {

@@ -138,9 +138,10 @@ Control → blocks it changes, by view (generated from `src/lib/settings.ts`; `s
 | Promo Run Trend | Baseline window | Calculation settings bar | Key figures, Lift across runs, Net Incremental GM $ per run, Table |
 | Promo Run Trend | Sales basis | Calculation settings bar | Key figures, Lift across runs, Net Incremental GM $ per run, Table |
 | Promo Run Trend | Cannibalization level | Calculation settings bar | Key figures, Net Incremental GM $ per run, Table |
-| Scorecard | Baseline window | Table header | Table |
-| Scorecard | Sales basis | Table header | Table |
-| Scorecard | Cannibalization level | Table header | Table |
+| Scorecard | Rows | Table header | Table only (no tag) |
+| Scorecard | Baseline window | Calculation settings bar | Table |
+| Scorecard | Sales basis | Calculation settings bar | Table |
+| Scorecard | Cannibalization level | Calculation settings bar | Table |
 
 ## KPI traceability (view → KPI → definition)
 

@@ -89,13 +89,20 @@ export function affectsText(tab: TabId, key: SettingKey): string | undefined {
   return u ? `Affects: ${u.text}` : undefined;
 }
 
+/**
+ * Views that are a single table keep every setting in the bar: in the table header the controls squeezed its title
+ * and description (Scorecard, prototype review, Dec 7).
+ */
+const BAR_ONLY: ReadonlySet<TabId> = new Set<TabId>(['scorecard']);
+
 /** Settings shown in the "Calculation settings" bar: the ones that change more than one block of the view. */
 export function barSettings(tab: TabId): SettingKey[] {
-  return ORDER.filter((k) => (AFFECTS[tab][k]?.blocks.length ?? 0) > 1);
+  return ORDER.filter((k) => (AFFECTS[tab][k]?.blocks.length ?? 0) > (BAR_ONLY.has(tab) ? 0 : 1));
 }
 
 /** Settings that live inside one block's header because they change only that block. */
 export function blockSettings(tab: TabId, block: BlockId): SettingKey[] {
+  if (BAR_ONLY.has(tab)) return [];
   return ORDER.filter((k) => AFFECTS[tab][k]?.blocks.length === 1 && AFFECTS[tab][k]!.blocks[0] === block);
 }
 

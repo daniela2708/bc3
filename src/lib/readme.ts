@@ -4,7 +4,7 @@
  */
 import { KPI_DEFINITIONS, kpiStatus, OPEN_QUESTIONS } from './definitions';
 import { TABS } from './filters';
-import { AFFECTS, BLOCK_LABEL, SETTING_LABEL, type SettingKey } from './settings';
+import { AFFECTS, barSettings, BLOCK_LABEL, SETTING_LABEL, type SettingKey } from './settings';
 
 /** Markdown table cell: pipes escaped, line breaks flattened. */
 function cell(text: string): string {
@@ -28,11 +28,11 @@ export function settingsTable(): string {
   for (const tab of TABS) {
     const uses = AFFECTS[tab.id];
     const keys = (['baseline', 'basis', 'cann'] as SettingKey[]).filter((k) => uses[k]);
-    if (tab.id === 'hotbuy' || tab.id === 'other') lines.push(`| ${tab.label} | Rows | Table header | Table only (no tag) |`);
+    if (tab.id === 'hotbuy' || tab.id === 'other' || tab.id === 'scorecard') lines.push(`| ${tab.label} | Rows | Table header | Table only (no tag) |`);
     if (keys.length === 0) lines.push(`| ${tab.label} | — | — | No calculation setting |`);
     for (const k of keys) {
       const u = uses[k]!;
-      const where = u.blocks.length > 1 ? 'Calculation settings bar' : `${BLOCK_LABEL[u.blocks[0]]} header`;
+      const where = barSettings(tab.id).includes(k) ? 'Calculation settings bar' : `${BLOCK_LABEL[u.blocks[0]]} header`;
       lines.push(`| ${tab.label} | ${SETTING_LABEL[k]} | ${where} | ${u.blocks.map((b) => BLOCK_LABEL[b]).join(', ')} |`);
     }
   }

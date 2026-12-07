@@ -1005,8 +1005,8 @@ async function main() {
     ['Category manager', 'Promo Type', 'Dates', 'Category Incremental Sales $', 'Cannibalized Sales $', 'Net Incremental Sales $', 'Net Incremental GM $'].every((h) => scHeads.includes(h)) && scSorts.every((x) => x.changed) && types >= 4 && groups >= 5 && (await evaluate(`!!document.querySelector('.scorecard-card button[title="Download as Excel (.xlsx)"], .scorecard-card button[title="Export to Excel"]')`)),
     JSON.stringify({ scHeads, scSorts, types, groups }),
   );
-  const scSettings = await evaluate(`[...document.querySelectorAll('.scorecard-card .block-settings [role=group]')].map((g) => g.getAttribute('aria-label'))`);
-  check('Scorecard: its baseline, sales basis and cannibalization controls live in the table header', ['Baseline window in weeks', 'Sales basis', 'Cannibalization level'].every((l) => scSettings.some((x) => (x ?? '').startsWith(l.split(' ')[0]))), JSON.stringify(scSettings));
+  const scSettings = await evaluate(`document.querySelector('.scorecard-card .block-settings') ? ['in the table header'] : [...document.querySelectorAll('.calc-settings [role=group]')].map((g) => g.getAttribute('aria-label'))`);
+  check('Scorecard: its baseline, sales basis and cannibalization controls live in the Calculation settings bar, in the Hot Buy Performance order, not in the table header', JSON.stringify(scSettings.map((x) => (x ?? '').split(' ')[0]).filter((w) => ['Baseline', 'Sales', 'Cannibalization'].includes(w))) === JSON.stringify(['Baseline', 'Sales', 'Cannibalization']), JSON.stringify(scSettings));
   await shootPage('scorecard.png');
 
   check('No console errors or exceptions', errors.length === 0, errors.slice(0, 3).join(' | '));

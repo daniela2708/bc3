@@ -10,7 +10,7 @@ import { signedMoney } from '../lib/format';
 import { derive, eventAgg, sumAggs, type Agg, type Metrics } from '../lib/metrics';
 import { getScope } from '../lib/selectors';
 import { VIEW_INFO } from '../lib/viewInfo';
-import { basisWord, BlockSettings, EmptyState, eventDates, METRIC_COLS, SettingTags, ViewControls } from './common';
+import { basisWord, EmptyState, eventDates, METRIC_COLS, SettingTags, ViewControls } from './common';
 
 /** The four measures of the scorecard (prototype review, Nov 30), with their usual column definitions. */
 const MEASURES = ['catIncSales', 'cannSales', 'netIncSales', 'netIncGm'].map((k) => METRIC_COLS[k]);
@@ -120,7 +120,6 @@ export default function ScorecardView() {
               One row per <Term id="event">event</Term>, all promo types. Sort any column; group by category manager to rank each manager&apos;s promotions.
             </p>
           </div>
-          <BlockSettings block="table" />
           <span className="toggle-group rows-control">
             <span className="toggle-label">
               Rows <InfoTip text="Affects: this table only (how its rows are grouped). Totals stay the same." label="Rows: what it affects" />
