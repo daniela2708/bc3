@@ -188,9 +188,18 @@ async function main() {
       if (!blob) return { found: true, exports, blob: false };
       const text = new TextDecoder().decode(await blob.arrayBuffer());
       const names = [...text.matchAll(/<sheet name="([^"]*)"/g)].map((m) => m[1]);
-      return { found: true, exports, names, topRight: r.right > p.right - 40 && r.top < t.bottom + 10, filtersHasView: text.includes(${JSON.stringify(title)}) && text.includes('Category manager') };
+      const tiles = document.querySelectorAll('#tab-panel .kpi-tile').length;
+      // Key figures tab: one row per tile, the Value column (B) numeric or empty, never formatted text.
+      const kfXml = text.split('<worksheet').slice(1)[1] ?? '';
+      const head = Number(/ySplit="(\\d+)"/.exec(kfXml)?.[1] ?? 0);
+      const kfRows = [...kfXml.matchAll(/<row r="(\\d+)">(.*?)<\\/row>/g)].filter((m) => Number(m[1]) > head);
+      const kfB = kfRows.map((m) => /<c r="B\\d+"[^>]*?(\\/>|>(.*?)<\\/c>)/.exec(m[2])?.[2] ?? '');
+      const kf = { tiles, rows: kfRows.length, numeric: kfB.filter((c) => /^<v>/.test(c)).length, text: kfB.filter((c) => c.includes('inlineStr') || c.includes('<is>')).length, head: /<t[^>]*>KPI<\\/t>.*Value.*Secondary value.*Unit/.test(kfXml) };
+      return { found: true, exports, names, kf, topRight: r.right > p.right - 40 && r.top < t.bottom + 10, filtersHasView: text.includes(${JSON.stringify(title)}) && text.includes('Category manager') };
     })()`);
-    check(`${title}: Download all (Excel) at the top right gives one workbook, Filters first, then one tab per chart and table`, all.found && all.topRight && all.names?.[0] === 'Filters' && all.names.length === all.exports + 1 && all.exports > 0 && all.filtersHasView, JSON.stringify({ ...all, names: all.names?.length > 6 ? [...all.names.slice(0, 6), '…'] : all.names }));
+    const withKf = all.kf?.tiles > 0;
+    const kfOk = withKf ? all.names?.[1] === 'Key figures' && all.kf.head && all.kf.rows === all.kf.tiles && all.kf.numeric >= all.kf.tiles - 1 && all.kf.text === 0 : !all.names?.includes('Key figures');
+    check(`${title}: Download all (Excel) at the top right gives one workbook, Filters first, ${withKf ? 'Key figures second (one row per tile, numeric values), ' : 'no Key figures tab (no tiles), '}then one tab per chart and table`, all.found && all.topRight && all.names?.[0] === 'Filters' && all.names.length === all.exports + 1 + (withKf ? 1 : 0) && all.exports > 0 && all.filtersHasView && kfOk, JSON.stringify({ ...all, names: all.names?.length > 6 ? [...all.names.slice(0, 6), '…'] : all.names }));
     // Layout rules 1 and 2: title, then tiles; charts (or panels) before tables; Level 2 sections last; no story / validate on top.
     const layout = await evaluate(`(() => {
       const main = document.querySelector('#section-title').closest('main') ?? document.body;

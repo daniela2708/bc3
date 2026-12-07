@@ -54,41 +54,55 @@ export const uomFirst = (v: ByUom) => v.ea ?? v.lb;
 
 // ---------------------------------------------------------------- Two-value tiles
 
+/** Exact number of a tile value, rounded only to what Excel needs: cents for $, 0.01 for units, percentages in percent. */
+function exact(num: number | null | undefined, unit: string): number | null {
+  if (typeof num !== 'number' || !Number.isFinite(num)) return null;
+  if (unit === '%') return Math.round(num * 1e6) / 1e4;
+  return Math.round(num * 100) / 100;
+}
+
+/** A tile value: the text shown and the exact number behind it, for Download all's Key figures tab. */
+export function fig(value: string, num: number | null | undefined, unit: string): Pick<Tile, 'value' | 'num' | 'unit'> {
+  return { value, num: exact(num, unit), unit };
+}
+
+const pairValue = (value: string, num: number | null | undefined, unit: string) => ({ value, num: exact(num, unit), unit });
+
 /**
  * Promo Sales $ as a two-value tile: the selected sales basis is the main value (Net Customer Sales by default, the
  * UC1 sales table, #5) and the other basis the secondary one.
  */
 export function salesPair(gross: number, net: number, basis: Basis): [TileValue, TileValue] {
-  const n: TileValue = { value: moneyTile(net), tag: 'Net Customer', spoken: 'Net Customer Sales', term: 'netCustomerSales' };
-  const g: TileValue = { value: moneyTile(gross), tag: 'Gross', spoken: 'Gross Sales', term: 'grossSales' };
+  const n: TileValue = { ...pairValue(moneyTile(net), net, '$'), tag: 'Net Customer', spoken: 'Net Customer Sales', term: 'netCustomerSales' };
+  const g: TileValue = { ...pairValue(moneyTile(gross), gross, '$'), tag: 'Gross', spoken: 'Gross Sales', term: 'grossSales' };
   return basis === 'net' ? [n, g] : [g, n];
 }
 
 const UOM_SPOKEN = { ea: 'Units (each)', lb: 'Pounds' } as const;
 
 /** Units tile: one value, or each (main) and pounds (secondary) when both are sold. Never added together. */
-export function unitsTile(u: U): Pick<Tile, 'value' | 'pair'> {
+export function unitsTile(u: U): Pick<Tile, 'value' | 'pair' | 'num' | 'unit'> {
   if (u.ea > 0 && u.lb > 0)
     return {
       pair: [
-        { value: numberCompact(u.ea), tag: 'ea', spoken: UOM_SPOKEN.ea, term: 'eaLb' },
-        { value: numberCompact(u.lb), tag: 'lb', spoken: UOM_SPOKEN.lb },
+        { ...pairValue(numberCompact(u.ea), u.ea, 'ea'), tag: 'ea', spoken: UOM_SPOKEN.ea, term: 'eaLb' },
+        { ...pairValue(numberCompact(u.lb), u.lb, 'lb'), tag: 'lb', spoken: UOM_SPOKEN.lb },
       ],
     };
-  return { value: u.lb > 0 ? volumeCompact(u.lb, 'lb') : volumeCompact(u.ea, 'ea') };
+  return u.lb > 0 ? fig(volumeCompact(u.lb, 'lb'), u.lb, 'lb') : fig(volumeCompact(u.ea, 'ea'), u.ea, 'ea');
 }
 
 /** A rate kept per unit of measure: one value, or ea (main) and lb (secondary) when both exist. */
-export function uomTile(v: ByUom, signed = false): Pick<Tile, 'value' | 'pair'> {
+export function uomTile(v: ByUom, signed = false): Pick<Tile, 'value' | 'pair' | 'num' | 'unit'> {
   const f = signed ? pctChange : pct;
   if (v.ea !== null && v.lb !== null)
     return {
       pair: [
-        { value: f(v.ea), tag: 'ea', spoken: UOM_SPOKEN.ea, term: 'eaLb' },
-        { value: f(v.lb), tag: 'lb', spoken: UOM_SPOKEN.lb },
+        { ...pairValue(f(v.ea), v.ea, '%'), tag: 'ea', spoken: UOM_SPOKEN.ea, term: 'eaLb' },
+        { ...pairValue(f(v.lb), v.lb, '%'), tag: 'lb', spoken: UOM_SPOKEN.lb },
       ],
     };
-  return { value: f(v.ea ?? v.lb) };
+  return fig(f(v.ea ?? v.lb), v.ea ?? v.lb, '%');
 }
 
 export function eventDates(e: PromoEvent): string {

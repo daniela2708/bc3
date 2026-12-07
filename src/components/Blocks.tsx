@@ -1,8 +1,10 @@
 import { AlertTriangle, Info } from 'lucide-react';
-import { Children, Fragment, useState, type ReactNode } from 'react';
+import { Children, Fragment, useRef, useState, type ReactNode } from 'react';
 import { AS_OF_DAY, fiscalOfDay, formatDay } from '../data/calendar';
 import { TABS, type TabId } from '../lib/filters';
 import type { TermId } from '../lib/glossary';
+import { useRegisterSheet } from './ExportAll';
+import { KEY_FIGURES_SHEET, keyFiguresSheet } from './keyFigures';
 import { Term } from './Term';
 import { InfoTip, Pending } from './ui';
 
@@ -105,6 +107,9 @@ export interface TileValue {
   term?: TermId;
   /** Spoken label, e.g. "Net Customer Sales"; the value is appended. */
   spoken: string;
+  /** Exact value for Download all's Key figures tab (percentages in percent, e.g. 29.8); null when not available. */
+  num?: number | null;
+  unit?: string;
 }
 
 export interface Tile {
@@ -121,6 +126,10 @@ export interface Tile {
   /** Two values: [main, secondary]. The main one keeps the tile size; the secondary one is smaller and grey. */
   pair?: [TileValue, TileValue];
   sub?: ReactNode;
+  /** Exact value behind `value` for Download all's Key figures tab (percentages in percent); null when not available. */
+  num?: number | null;
+  /** Unit of `num`: $, %, count, ea, lb, score (0–100). */
+  unit?: string;
 }
 
 function TileLine({ v, main }: { v: TileValue; main: boolean }) {
@@ -141,8 +150,10 @@ function TileLine({ v, main }: { v: TileValue; main: boolean }) {
 }
 
 export function KeyFigures({ caption, tiles, note, tags }: { caption: string; tiles: Tile[]; note?: ReactNode; tags?: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  useRegisterSheet(ref, KEY_FIGURES_SHEET, () => keyFiguresSheet(caption, tiles), 0);
   return (
-    <section className="card kf-card" aria-label="Key figures">
+    <section ref={ref} className="card kf-card" aria-label="Key figures">
       <p className="card-caption">
         {caption}
         {tags}

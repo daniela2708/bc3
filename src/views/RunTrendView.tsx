@@ -12,7 +12,7 @@ import { count, moneyCompact, moneyTile, pct, pctChange, signedMoney, signedMone
 import { derive, eventAgg, sumAggs } from '../lib/metrics';
 import { getScope } from '../lib/selectors';
 import { VIEW_INFO } from '../lib/viewInfo';
-import { EmptyState, SettingTags, unitsTile, uomFirst, uomPct, ViewControls } from './common';
+import { fig, EmptyState, SettingTags, unitsTile, uomFirst, uomPct, ViewControls } from './common';
 import { LiftLegend, RunsCompare, runLabel, trendRunRows } from './RunsCompare';
 
 const DEFAULT_PG = pgByName('Cheerios Family Size').idx;
@@ -66,13 +66,13 @@ export default function RunTrendView() {
     );
 
   const tiles: Tile[] = [
-    { label: 'Promo Event Count', labelNode: <>Promo <Term id="event">Event</Term> Count</>, info: 'Number of runs of this promotion (same price group and promo type) in the period.', value: count(runs.length), sub: `${PROMO_LABEL[runType!]} runs` },
-    { label: 'Total Gross Sales', info: 'Gross sales of the promoted items on promo days, all runs.', value: moneyTile(all.gross) },
+    { label: 'Promo Event Count', labelNode: <>Promo <Term id="event">Event</Term> Count</>, info: 'Number of runs of this promotion (same price group and promo type) in the period.', ...fig(count(runs.length), runs.length, 'count'), sub: `${PROMO_LABEL[runType!]} runs` },
+    { label: 'Total Gross Sales', info: 'Gross sales of the promoted items on promo days, all runs.', ...fig(moneyTile(all.gross), all.gross, '$') },
     { label: 'Promo Units', info: withRandomWeightNote(`Units or pounds sold on promo days, all runs; random-weight items count pounds, as in Total Volume (UC2).`), ...unitsTile(all.units) },
-    { label: 'Promo GM $ and GM %', info: withRandomWeightNote(`Promo GM $ (cost per #15: DC average cost minus scan-downs, DSD replacement cost); GM % on the selected sales basis, denominator pending (#5). Margin scope pending (#7).`), value: moneyTile(all.gm), sub: <>{pct(all.gmPct)} margin rate</>, pending: 15 },
-    { label: 'Sales Lift and Unit Lift', info: 'Incremental ÷ Baseline, all runs (ratio of totals).', value: pctChange(all.salesLift), sub: <>Units {uomPct(all.unitLift, true)}</>, pending: 4 },
-    { label: 'Net Incremental GM $', info: withRandomWeightNote(`${FUNDING_BEHIND_SCENES} Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $ (the funding #7 allows).`), value: signedMoneyTile(all.netIncGm), pending: 7 },
-    { label: 'YoY Gross Sales Growth', info: 'Promo-day gross sales vs. the same days last year (364 days earlier), runs with last-year history.', value: pctChange(all.yoy.pct), sub: <>LY {moneyTile(all.ly)} · {signedMoneyTile(all.yoy.abs)}</> },
+    { label: 'Promo GM $ and GM %', info: withRandomWeightNote(`Promo GM $ (cost per #15: DC average cost minus scan-downs, DSD replacement cost); GM % on the selected sales basis, denominator pending (#5). Margin scope pending (#7).`), ...fig(moneyTile(all.gm), all.gm, '$'), sub: <>{pct(all.gmPct)} margin rate</>, pending: 15 },
+    { label: 'Sales Lift and Unit Lift', info: 'Incremental ÷ Baseline, all runs (ratio of totals).', ...fig(pctChange(all.salesLift), all.salesLift, '%'), sub: <>Units {uomPct(all.unitLift, true)}</>, pending: 4 },
+    { label: 'Net Incremental GM $', info: withRandomWeightNote(`${FUNDING_BEHIND_SCENES} Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $ (the funding #7 allows).`), ...fig(signedMoneyTile(all.netIncGm), all.netIncGm, '$'), pending: 7 },
+    { label: 'YoY Gross Sales Growth', info: 'Promo-day gross sales vs. the same days last year (364 days earlier), runs with last-year history.', ...fig(pctChange(all.yoy.pct), all.yoy.pct, '%'), sub: <>LY {moneyTile(all.ly)} · {signedMoneyTile(all.yoy.abs)}</> },
   ];
 
   const trendData = runs.map((e, i) => ({ x: shortDay(EVENTS[e].start), sales: metrics[i].salesLift, units: uomFirst(metrics[i].unitLift) }));

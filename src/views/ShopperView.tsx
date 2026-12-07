@@ -21,7 +21,7 @@ import { deriveShopper, eventShopper, phaseChange, REPEAT_WINDOW_DAYS, shopperOf
 import { categoryIntensity } from '../lib/shopperDetail';
 import { categorySummary, nextSubTab, PROPOSAL_CHIP, PROPOSALS, subTabLabel, type Proposal } from '../lib/shopperProposals';
 import { VIEW_INFO } from '../lib/viewInfo';
-import { EmptyState, eventDates, SettingTags, ViewControls } from './common';
+import { fig, EmptyState, eventDates, SettingTags, ViewControls } from './common';
 
 const SUM_LABEL = 'Sum across events (not unique households)';
 const SUM_TIP = 'Each event counts its own buyers. A household that bought in two events counts twice, so this total is not a count of unique households. Unique households across events would need the club card data itself, which the dashboard does not hold (aggregates only).';
@@ -167,7 +167,7 @@ function periodTiles(m: ShopperMetrics): Tile[] {
     {
       label: 'Promo Buyer Count',
       info: 'Club card households that bought the promoted item during the promotion. Household vs. card level per metric is pending; Promo Buyer Count uses households (#16).',
-      value: count(m.buyers),
+      ...fig(count(m.buyers), m.buyers, 'count'),
       sub: (
         <>
           {m.events > 1 && <SumLabel />}
@@ -176,13 +176,13 @@ function periodTiles(m: ShopperMetrics): Tile[] {
       ),
       pending: 16,
     },
-    { label: 'Avg Basket Size $', info: BASKET_TIP, value: moneyUnit(m.basket), sub: vsUsual(m.basketChange), pending: 16 },
+    { label: 'Avg Basket Size $', info: BASKET_TIP, ...fig(moneyUnit(m.basket), m.basket, '$'), sub: vsUsual(m.basketChange), pending: 16 },
     { label: 'Promo Buyer Spend Change %', info: "Promo buyers' spend during the event vs. their usual spend.", value: <Var value={m.spendChange} kind="pct" />, pending: 16 },
     { label: 'Units per Basket', info: 'Average units in transactions that include the promoted item.', value: m.upb === null ? '—' : m.upb.toFixed(1), sub: vsUsual(m.upbChange), pending: 16 },
-    { label: 'New-to-Category Buyers %', info: NTC_TIP, value: pct(m.newToCat), pending: 11 },
-    { label: 'Category Trips', info: 'Trips by promo buyers that included any item in the category, vs. their usual.', value: count(m.catTrips), sub: vsUsual(m.catTripsChange), pending: 16 },
-    { label: 'Transaction Count', info: 'Total store transactions on promo days (store traffic indicator). Days shared by several events count once.', value: count(m.storeTxns), pending: 16 },
-    { label: 'Repeat Purchase Rate %', info: `Level 2 (not MVP). Promo buyers who bought the item again at regular price within ${REPEAT_WINDOW_DAYS} days after the promotion. — until enough days have passed.`, value: pct(m.repeatRate), pending: 16 },
+    { label: 'New-to-Category Buyers %', info: NTC_TIP, ...fig(pct(m.newToCat), m.newToCat, '%'), pending: 11 },
+    { label: 'Category Trips', info: 'Trips by promo buyers that included any item in the category, vs. their usual.', ...fig(count(m.catTrips), m.catTrips, 'count'), sub: vsUsual(m.catTripsChange), pending: 16 },
+    { label: 'Transaction Count', info: 'Total store transactions on promo days (store traffic indicator). Days shared by several events count once.', ...fig(count(m.storeTxns), m.storeTxns, 'count'), pending: 16 },
+    { label: 'Repeat Purchase Rate %', info: `Level 2 (not MVP). Promo buyers who bought the item again at regular price within ${REPEAT_WINDOW_DAYS} days after the promotion. — until enough days have passed.`, ...fig(pct(m.repeatRate), m.repeatRate, '%'), pending: 16 },
   ];
 }
 
@@ -229,10 +229,10 @@ function CategoryPanel({ events, ctx, range }: { events: number[]; ctx: EventCtx
     return b === 'flag' ? 'Flag' : b === 'watch' ? 'Watch' : b === 'ok' ? 'OK' : '—';
   };
   const tiles: Tile[] = [
-    { label: 'Promo events', info: 'Promotions that start in the period with the current filters.', value: count(events.length), sub: <>in {cats.length} categories</> },
-    { label: 'Promo Buyer Count', info: 'Club card households that bought the promoted items during the promotions. Household vs. card level per metric is pending; Promo Buyer Count uses households (#16).', value: count(all.buyers), sub: events.length > 1 ? <SumLabel /> : vsUsual(all.buyersChange), pending: 16 },
-    { label: 'Avg Basket Size $', info: BASKET_TIP, value: moneyUnit(all.basket), sub: vsUsual(all.basketChange), pending: 16 },
-    { label: 'New-to-Category Buyers %', info: NTC_TIP, value: pct(all.newToCat), pending: 11 },
+    { label: 'Promo events', info: 'Promotions that start in the period with the current filters.', ...fig(count(events.length), events.length, 'count'), sub: <>in {cats.length} categories</> },
+    { label: 'Promo Buyer Count', info: 'Club card households that bought the promoted items during the promotions. Household vs. card level per metric is pending; Promo Buyer Count uses households (#16).', ...fig(count(all.buyers), all.buyers, 'count'), sub: events.length > 1 ? <SumLabel /> : vsUsual(all.buyersChange), pending: 16 },
+    { label: 'Avg Basket Size $', info: BASKET_TIP, ...fig(moneyUnit(all.basket), all.basket, '$'), sub: vsUsual(all.basketChange), pending: 16 },
+    { label: 'New-to-Category Buyers %', info: NTC_TIP, ...fig(pct(all.newToCat), all.newToCat, '%'), pending: 11 },
   ];
   return (
     <>
@@ -358,10 +358,10 @@ function EventPanel({ events, ctx, selected, onSelect }: { events: number[]; ctx
     { x: 'After (4 wk)', phase: 'after' as const, buyers: after ? agg.afterBuyers : null, baskets: after ? agg.afterTxns : null },
   ];
   const tiles: Tile[] = [
-    { label: 'Promo Buyer Count', info: 'Club card households that bought the promoted item during the promotion (#16).', value: count(m.buyers), sub: vsUsual(m.buyersChange), pending: 16 },
+    { label: 'Promo Buyer Count', info: 'Club card households that bought the promoted item during the promotion (#16).', ...fig(count(m.buyers), m.buyers, 'count'), sub: vsUsual(m.buyersChange), pending: 16 },
     { label: 'Basket lift %', info: 'Baskets (transactions) that include the promoted item during the event vs. the same buyers’ usual. Also the Basket Lift of the Hot Buy Score.', value: <Var value={m.txnsChange} kind="pct" />, pending: 16 },
-    { label: 'Avg Basket Size $', info: BASKET_TIP, value: moneyUnit(m.basket), sub: vsUsual(m.basketChange), pending: 16 },
-    { label: 'New-to-Category Buyers %', info: NTC_TIP, value: pct(m.newToCat), pending: 11 },
+    { label: 'Avg Basket Size $', info: BASKET_TIP, ...fig(moneyUnit(m.basket), m.basket, '$'), sub: vsUsual(m.basketChange), pending: 16 },
+    { label: 'New-to-Category Buyers %', info: NTC_TIP, ...fig(pct(m.newToCat), m.newToCat, '%'), pending: 11 },
   ];
   return (
     <>

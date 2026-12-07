@@ -19,7 +19,7 @@ import { SALES_COLUMNS } from '../lib/series';
 import { ALL_EVENTS, bridgeEvent, bridgeSteps, chartEvent, eventOptions, selectedInTable } from '../lib/eventPick';
 import { getScope } from '../lib/selectors';
 import { VIEW_INFO } from '../lib/viewInfo';
-import { basisWord, columnsOf, EmptyState, eventDates, performanceRows, RowsControl, salesPair, SettingTags, unitsTile, uomFirst, uomPct, ViewControls, withEventColumn, type MetricCol } from './common';
+import { fig, basisWord, columnsOf, EmptyState, eventDates, performanceRows, RowsControl, salesPair, SettingTags, unitsTile, uomFirst, uomPct, ViewControls, withEventColumn, type MetricCol } from './common';
 import { PromoWindowCard } from './PromoWindowCard';
 import { RunsCompare } from './RunsCompare';
 
@@ -142,14 +142,14 @@ export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
         </>
       ),
       info: `Incremental ÷ Baseline, on ${basisWord(basis)} and on units. Baseline: ${baseWord}, average of the weeks before each event.`,
-      value: pctChange(all.salesLift),
+      ...fig(pctChange(all.salesLift), all.salesLift, '%'),
       sub: <>Units {uomPct(all.unitLift, true)}</>,
       pending: 4,
     },
     {
       label: 'Promo GM $ and GM %',
       info: withRandomWeightNote(`${basisWord(basis)} − cost of goods sold. Cost (#15): DC items use the DC average cost minus scan-downs; DSD items the replacement cost that day. GM % = GM $ ÷ ${basisWord(basis)}; denominator pending (#5). Margin scope pending (#7).`),
-      value: moneyTile(all.gm),
+      ...fig(moneyTile(all.gm), all.gm, '$'),
       sub: <>{pct(all.gmPct)} margin rate</>,
       pending: 15,
     },
@@ -161,7 +161,7 @@ export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
         </>
       ),
       info: withRandomWeightNote(`${FUNDING_BEHIND_SCENES} Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $ (#7: scan-downs at the expected amount, bill-backs only for DSD items, no slotting or lump sums; DC scan-downs are already in the cost, #15). The main "did it pay off" number.`),
-      value: signedMoneyTile(all.netIncGm),
+      ...fig(signedMoneyTile(all.netIncGm), all.netIncGm, '$'),
       sub: <>{losers.length} of {perEvent.length} below zero</>,
       pending: 7,
     },
@@ -171,7 +171,7 @@ export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
             label: 'Hot Buy Score',
             info: `Average of the Hot Buys in the selection, 0–100, and how many got each verdict. ${SCORE_METHOD}`,
             chip: <ScoreChip info={false} />,
-            value: avgScore === null ? '—' : String(Math.round(avgScore)),
+            ...fig(avgScore === null ? '—' : String(Math.round(avgScore)), avgScore === null ? null : Math.round(avgScore), 'score (0–100)'),
             sub: <span className="verdict-counts">{verdictCountText(resultsOf(scores))}</span>,
           } satisfies Tile,
         ]

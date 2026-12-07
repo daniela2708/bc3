@@ -15,6 +15,8 @@ interface Entry {
   el: RefObject<HTMLElement | null>;
   name: string;
   get: () => XSheet;
+  /** Lower ranks come first (Key figures: 0, right after Filters); same rank: page order. */
+  rank: number;
 }
 
 interface Registry {
@@ -39,21 +41,21 @@ export function ExportRegistryProvider({ children }: { children: ReactNode }) {
 }
 
 /** Registers a chart or table sheet while it is mounted (no-op outside a provider). */
-export function useRegisterSheet(el: RefObject<HTMLElement | null>, name: string, get: () => XSheet) {
+export function useRegisterSheet(el: RefObject<HTMLElement | null>, name: string, get: () => XSheet, rank = 1) {
   const registry = useContext(RegistryContext);
   const id = useId();
   const latest = useRef(get);
   latest.current = get;
   useEffect(() => {
     if (!registry) return;
-    registry.set(id, { el, name, get: () => latest.current() });
+    registry.set(id, { el, name, get: () => latest.current(), rank });
     return () => registry.remove(id);
-  }, [registry, id, el, name]);
+  }, [registry, id, el, name, rank]);
 }
 
-/** Registered sheets in page order (document position of each export button). */
+/** Registered sheets by rank, then in page order (document position of each block). */
 export function sheetsInPageOrder(entries: Entry[]): Entry[] {
-  return entries.filter((e) => e.el.current && e.el.current.isConnected).sort((a, b) => (a.el.current!.compareDocumentPosition(b.el.current!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  return entries.filter((e) => e.el.current && e.el.current.isConnected).sort((a, b) => a.rank - b.rank || (a.el.current!.compareDocumentPosition(b.el.current!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 }
 
 export function DownloadAllButton() {

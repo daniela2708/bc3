@@ -13,7 +13,7 @@ import { SALES_COLUMNS, UNITS_COLUMNS } from '../lib/series';
 import { getScope } from '../lib/selectors';
 import { deriveShopper, eventShopper, REPEAT_WINDOW_DAYS, shopperOf } from '../lib/shopper';
 import { VIEW_INFO } from '../lib/viewInfo';
-import { basisWord, BlockSettings, EmptyState, eventDates, SettingTags, uomFirst, uomPct, uomTile, ViewControls } from './common';
+import { fig, basisWord, BlockSettings, EmptyState, eventDates, SettingTags, uomFirst, uomPct, uomTile, ViewControls } from './common';
 import { PromoWindowCard } from './PromoWindowCard';
 
 /** Post-Promo Trend (workbook view, Nice to have, level 2): what happens to the item after each promo ends. */
@@ -159,7 +159,7 @@ export default function PostPromoView() {
     {
       label: 'Repeat Purchase Rate %',
       info: `Promo buyers who bought the item again at regular price within ${REPEAT_WINDOW_DAYS} days after the promotion ÷ Promo Buyer Count. — until enough days have passed.`,
-      value: pct(shopperAll.repeatRate),
+      ...fig(pct(shopperAll.repeatRate), shopperAll.repeatRate, '%'),
       pending: 16,
     },
   ];

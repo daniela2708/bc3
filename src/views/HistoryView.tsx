@@ -15,7 +15,7 @@ import { count, moneyCompact, moneyUnit, pct, pctChange, signedMoney, signedMone
 import { derive, eventAgg, sumAggs, type Agg } from '../lib/metrics';
 import { getScope } from '../lib/selectors';
 import { VIEW_INFO } from '../lib/viewInfo';
-import { columnsOf, EmptyState, fatigueColumn, performanceRows, SettingTags, uomFirst, uomTile, ViewControls } from './common';
+import { fig, columnsOf, EmptyState, fatigueColumn, performanceRows, SettingTags, uomFirst, uomTile, ViewControls } from './common';
 
 /** Shown with the heat map (prototype review): price drives lift as much as timing. */
 const HEAT_PRICE_NOTE = 'A month can look better because of a better price, not the date. Compare months with a similar price.';
@@ -90,12 +90,12 @@ export default function HistoryView() {
     );
 
   const tiles: Tile[] = [
-    { label: 'Promo Event Count', labelNode: <>Promo <Term id="event">Event</Term> Count</>, info: 'Times the item or price group was promoted in the period.', value: count(events.length) },
-    { label: 'Promo Depth %', info: 'Average (Regular retail − Promo retail) ÷ Regular retail across the events.', value: pct(all.avgDepth, 0), sub: 'average across events' },
-    { label: 'Avg Promo Retail $', info: 'Promo Sales $ (selected sales basis) ÷ Promo Units; per lb for random-weight items.', value: moneyUnit(uomFirst(all.avgRetail)), sub: all.avgRetail.lb !== null ? 'per lb' : 'per unit' },
-    { label: 'Sales Lift %', info: 'Incremental Sales $ ÷ Baseline Sales $, all events.', value: pctChange(all.salesLift), pending: 4 },
+    { label: 'Promo Event Count', labelNode: <>Promo <Term id="event">Event</Term> Count</>, info: 'Times the item or price group was promoted in the period.', ...fig(count(events.length), events.length, 'count') },
+    { label: 'Promo Depth %', info: 'Average (Regular retail − Promo retail) ÷ Regular retail across the events.', ...fig(pct(all.avgDepth, 0), all.avgDepth, '%'), sub: 'average across events' },
+    { label: 'Avg Promo Retail $', info: 'Promo Sales $ (selected sales basis) ÷ Promo Units; per lb for random-weight items.', ...fig(moneyUnit(uomFirst(all.avgRetail)), uomFirst(all.avgRetail), '$'), sub: all.avgRetail.lb !== null ? 'per lb' : 'per unit' },
+    { label: 'Sales Lift %', info: 'Incremental Sales $ ÷ Baseline Sales $, all events.', ...fig(pctChange(all.salesLift), all.salesLift, '%'), pending: 4 },
     { label: 'Unit Lift %', info: 'Incremental Units ÷ Baseline Units, all events.', ...uomTile(all.unitLift, true), pending: 4 },
-    { label: 'Net Incremental GM $', info: `${FUNDING_BEHIND_SCENES} Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $.`, value: signedMoneyTile(all.netIncGm), pending: 7 },
+    { label: 'Net Incremental GM $', info: `${FUNDING_BEHIND_SCENES} Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $.`, ...fig(signedMoneyTile(all.netIncGm), all.netIncGm, '$'), pending: 7 },
   ];
 
   const lift = (rows: typeof byDepth) => rows.map((r) => ({ label: `${r.label} (${r.n})`, value: r.m.salesLift ?? 0 }));
