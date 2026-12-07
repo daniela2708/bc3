@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { KPI_DEFINITIONS, kpiStatus, OPEN_QUESTIONS, WORKBOOK_NAME, WORKBOOK_URL } from '../lib/definitions';
+import { KPI_DEFINITIONS, kpiStatus, OPEN_QUESTIONS, WORKBOOK_NAME } from '../lib/definitions';
 import { RULE_TEXT, SCORE_METRICS, VERDICTS } from '../lib/scoring';
 import { sanitizeSearch, SEARCH_MAX, TABS } from '../lib/filters';
 import { GLOSSARY, TERM_IDS } from '../lib/glossary';
@@ -44,9 +44,7 @@ export function DefinitionsDrawer({ open, focusId, onClose }: { open: boolean; f
           <div className="defs-intro">
             <p>
               Definitions and calculations copied from the requirements workbook{' '}
-              <a className="btn-link" href={WORKBOOK_URL} target="_blank" rel="noopener noreferrer" title="Open the workbook in SharePoint (new tab)">
-                {WORKBOOK_NAME}
-              </a>{' '}
+              <b className="defs-workbook">{WORKBOOK_NAME}</b>{' '}
               (how the prototype applies each one is marked Prototype), for validation with Weis, followed by each view's priority, user story and what is still to validate. Every rate is a ratio of totals. Items marked Definition pending depend on an open question (numbers follow the workbook tab “UC #3 - Open Questions”); the assumption the prototype uses is listed at the end. Level 2 items are useful but not part of the MVP. Illustrative data only.
             </p>
             <input

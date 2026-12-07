@@ -285,7 +285,7 @@ async function main() {
   const shopTags = await evaluate(tagsOf);
   check(
     'Promo Shopper Impact: only the baseline tag, highlighted when changed from the default',
-    Object.values(shopTags).flat().every((t) => t === 'baseline*=Baseline 8 wk (default by promo type)') && Object.keys(shopTags).sort().join() === 'panels,table,tiles',
+    Object.values(shopTags).flat().every((t) => t === 'baseline*=Baseline 8 wk (default by promo type)') && Object.keys(shopTags).sort().join() === 'table,tiles',
     JSON.stringify(shopTags),
   );
   await send('Page.navigate', { url: `${base}/?tab=hotbuy` });
@@ -439,8 +439,8 @@ async function main() {
     await evaluate(`(document.querySelector('#view-funding')?.textContent ?? '').includes('Not part of this dashboard: vendor funding analytics live in the DNP tool (#2). Vendor Promo Funding $ is still an input to Net Gross Margin.')`),
   );
   check(
-    'KPI definitions: the workbook name links to SharePoint in a new tab',
-    await evaluate(`(() => { const l = [...document.querySelectorAll('.defs-intro a')].find((x) => x.textContent.trim() === 'UC3_KPIs_Definitions_and_Mapping.xlsx'); return !!l && l.href.startsWith('https://weismarketsinc.sharepoint.com/') && l.target === '_blank' && l.rel.includes('noopener') && l.rel.includes('noreferrer'); })()`),
+    'KPI definitions: the workbook is named without a link to its internal location',
+    await evaluate(`(() => { const intro = document.querySelector('.defs-intro'); return !!intro && intro.textContent.includes('UC3_KPIs_Definitions_and_Mapping.xlsx') && !intro.querySelector('a') && !document.querySelector('a[href*="sharepoint"]'); })()`),
   );
   const method = await evaluate(`(() => {
     const t = document.querySelector('#def-score .defs-method');
@@ -644,7 +644,7 @@ async function main() {
       approval: document.body.textContent.includes('Aggregates only. Individual-level detail requires approval (#16).'),
       cards,
       tiles: [...document.querySelectorAll('.kpi-tile .kpi-label')].map((l) => l.textContent),
-      cur: document.querySelectorAll('.shopper-grid .shopper-panel').length > 0 && !!document.querySelector('.table-card[aria-label="All events"]') && !document.querySelector('.panel-controls'),
+      cur: document.querySelectorAll('.shopper-panel').length === 0 && !/Show in /.test(document.querySelector('#tab-panel').textContent) && !!document.querySelector('.table-card[aria-label="All events"]') && !document.querySelector('.panel-controls'),
       divider: !!document.querySelector('.subtabs .subtab-divider + [role=tab]#shopper-tab-A'),
       a: !!document.querySelector('.table-card[aria-label="Category summary"]') && cards.includes('Promo buyer lift by category') && cards.includes('Promo intensity by category'),
       b: !!document.querySelector('.panel-controls .event-picker') && cards.length === 1 && cards.includes('Buyers and baskets before, during and after') && !!document.querySelector('.table-card[aria-label="All events"]'),
@@ -669,12 +669,12 @@ async function main() {
   };
   const s0 = await evaluate(subOf);
   check(
-    'Shopper Impact: subtabs "Current · Event panels | A · Category summary | B · Event detail" (tablist), Current by default, separator before the proposals, "A–B · Proposals for review" chip, description and "What to look at"',
-    s0.tabs === 'Current · Event panels|A · Category summary|B · Event detail' && s0.selected === 'true,false,false' && s0.tabindex === '0,-1,-1' && s0.panelOk && s0.divider && s0.chip === 'A–B · Proposals for review' && s0.look === 'What to look at: Which promotions moved buyers, baskets and spend above their usual?' && s0.desc.length > 20 && !s0.oldBar,
+    'Shopper Impact: subtabs "Current · Event table | A · Category summary | B · Event detail" (tablist), Current by default, separator before the proposals, "A–B · Proposals for review" chip, description and "What to look at"',
+    s0.tabs === 'Current · Event table|A · Category summary|B · Event detail' && s0.selected === 'true,false,false' && s0.tabindex === '0,-1,-1' && s0.panelOk && s0.divider && s0.chip === 'A–B · Proposals for review' && s0.look === 'What to look at: Which promotions moved buyers, baskets and spend above their usual?' && s0.desc.length > 20 && !s0.oldBar,
     JSON.stringify({ ...s0, cards: undefined }),
   );
-  check('Shopper Impact Current: the view as it was (8 tiles, one panel per event, All events table) and the #16 line', s0.cur && !s0.a && !s0.b && s0.approval && s0.tiles.length === 8 && s0.tiles[0].startsWith('Promo Buyer Count'), JSON.stringify(s0.tiles));
-  await shootPage('shopper-current-event-panels.png');
+  check('Shopper Impact Current: 8 tiles and the All events table, no per-event panels or "Show in" links (Nov 30), and the #16 line', s0.cur && !s0.a && !s0.b && s0.approval && s0.tiles.length === 8 && s0.tiles[0].startsWith('Promo Buyer Count'), JSON.stringify(s0.tiles));
+  await shootPage('shopper-current-event-table.png');
   // Keyboard: focus the active subtab, ArrowRight → A (focus follows, sp=A), End → B, Home → Current, ArrowLeft wraps to B.
   await evaluate(`document.querySelector('[role=tab][aria-selected=true]').focus(), 1`);
   const kb = await subKey('ArrowRight', 'ArrowRight', 39);
@@ -682,7 +682,7 @@ async function main() {
   const kEnd = await subKey('End', 'End', 35);
   const kHome = await subKey('Home', 'Home', 36);
   const kLeft = await subKey('ArrowLeft', 'ArrowLeft', 37);
-  check('Shopper Impact: End → B, Home → Current (no sp in the URL), ArrowLeft from Current wraps to B', kEnd.active === 'B · Event detail' && kEnd.b && kHome.active === 'Current · Event panels' && kHome.cur && !/(^|[?&])sp=/.test(kHome.url) && kLeft.active === 'B · Event detail' && kLeft.focused === 'B · Event detail', [kEnd.active, kHome.active, kHome.url, kLeft.active].join(' | '));
+  check('Shopper Impact: End → B, Home → Current (no sp in the URL), ArrowLeft from Current wraps to B', kEnd.active === 'B · Event detail' && kEnd.b && kHome.active === 'Current · Event table' && kHome.cur && !/(^|[?&])sp=/.test(kHome.url) && kLeft.active === 'B · Event detail' && kLeft.focused === 'B · Event detail', [kEnd.active, kHome.active, kHome.url, kLeft.active].join(' | '));
   // A by URL.
   await send('Page.navigate', { url: `${base}/?tab=shopper&sp=A` });
   await until(`!!document.querySelector('.table-card[aria-label="Category summary"]')`, 'Category summary panel');
@@ -723,7 +723,63 @@ async function main() {
   await send('Page.navigate', { url: `${base}/?tab=shopper&sp=C` });
   await until(`!!document.querySelector('[role=tablist][aria-label="Promo Shopper Impact layouts"]')`, 'subtabs with the removed sp=C');
   const sz = await evaluate(subOf);
-  check('Shopper Impact: removed sp=C falls back to the current view and C is absent from the tab bar', sz.active === 'Current · Event panels' && sz.cur && !sz.tabs.includes('Executive snapshot'), sz.active);
+  check('Shopper Impact: removed sp=C falls back to the current view and C is absent from the tab bar', sz.active === 'Current · Event table' && sz.cur && !sz.tabs.includes('Executive snapshot'), sz.active);
+
+  // 7. Prototype review, Nov 30.
+  // HB4: every chart and every table in every view has an Excel export.
+  for (const [tab, title] of TABS) {
+    await send('Page.navigate', { url: `${base}/?tab=${tab}` });
+    await until(`document.querySelector('#section-title')?.textContent.includes(${JSON.stringify(title)})`, `${title} heading (exports)`, 30000);
+    await sleep(400);
+    const ex = await evaluate(`(() => {
+      const xl = (c) => !!c.querySelector('button[title="Export to Excel"], button[title="Download as Excel (.xlsx)"]');
+      const cards = [...document.querySelectorAll('#tab-panel .chart-card, #tab-panel .table-card')];
+      return { n: cards.length, missing: cards.filter((c) => !xl(c)).map((c) => c.getAttribute('aria-label')) };
+    })()`);
+    check(`${title}: every chart and table has an Excel export`, ex.n > 0 && ex.missing.length === 0, `${ex.n} blocks · missing: ${ex.missing.join(', ')}`);
+  }
+  // HB1 / HB2: tile titles without "/", no Incremental GM $ tile or column in Hot Buy or Other Promo Performance.
+  for (const [tab, title] of [['hotbuy', 'Hot Buy Performance'], ['other', 'Other Promo Performance']]) {
+    await send('Page.navigate', { url: `${base}/?tab=${tab}` });
+    await until(`document.querySelectorAll('table.hier thead th').length > 3`, `${title} table`, 30000);
+    const t = await evaluate(`(() => {
+      const labels = [...document.querySelectorAll('.kpi-tile .tip[aria-label$=" definition"]')].map((x) => x.getAttribute('aria-label').replace(/ definition$/, ''));
+      const heads = [...document.querySelector('.table-card table.hier').querySelectorAll('thead th')].map((x) => x.textContent.replace(/[↑↓]/g, '').trim());
+      return { labels, heads };
+    })()`);
+    check(
+      `${title}: "Sales Lift and Unit Lift" tile, no "/" in tile titles, only Net Incremental GM $ (no Incremental GM $ tile or column)`,
+      t.labels.includes('Sales Lift and Unit Lift') && t.labels.every((l) => !l.includes(' / ')) && !t.labels.includes('Incremental GM $') && !t.heads.includes('Incremental GM $') && t.heads.includes('Net Incremental GM $'),
+      JSON.stringify(t),
+    );
+  }
+  // OP1 / OP2: Promo Score placeholder; every column of the Other Promo table sorts, and shows that it can.
+  await send('Page.navigate', { url: `${base}/?tab=other&tm=all` });
+  await until(`document.querySelectorAll('.table-card table.hier tbody tr').length > 5`, 'Other Promo table', 30000);
+  const firstRows = `[...document.querySelector('.table-card table.hier').querySelectorAll('tbody tr:not(.total-row)')].slice(0, 5).map((r) => r.querySelector('td').textContent).join('|')`;
+  const clickHead = (label) => `(() => { const b = [...document.querySelector('.table-card table.hier').querySelectorAll('thead th button.sort-btn')].find((x) => x.textContent.replace(/[↑↓]/g, '').trim() === ${JSON.stringify(label)}); b.click(); return 1; })()`;
+  const op = await evaluate(`(() => {
+    const ths = [...document.querySelector('.table-card table.hier').querySelectorAll('thead th')];
+    const score = ths.find((x) => x.textContent.trim() === 'Promo Score');
+    return { score: !!score && !score.querySelector('button') && [...document.querySelectorAll('.table-card tbody td .pending-text')].some((x) => x.textContent.trim() === 'Definition pending'), idle: ths.filter((x) => x.querySelector('.sort-ind.idle')).length, sortable: ths.filter((x) => x.querySelector('button.sort-btn')).length };
+  })()`);
+  const opFirst = await evaluate(firstRows);
+  const orders = [];
+  for (const label of ['Gross Sales $', 'Promo Units', 'Sales Lift %']) {
+    await evaluate(clickHead(label));
+    await sleep(150);
+    const desc = await evaluate(firstRows);
+    const ariaDesc = await evaluate(`[...document.querySelector('.table-card table.hier').querySelectorAll('thead th')].find((x) => x.textContent.replace(/[↑↓]/g, '').trim() === ${JSON.stringify(label)})?.getAttribute('aria-sort')`);
+    await evaluate(clickHead(label));
+    await sleep(150);
+    const asc = await evaluate(firstRows);
+    orders.push({ label, ariaDesc, changed: desc !== asc });
+  }
+  check(
+    'Other Promo Performance: "Promo Score · Definition pending" column; every sortable column shows ↕ and sorts both ways',
+    op.score && op.idle === op.sortable - 1 && orders.every((o) => o.ariaDesc === 'descending' && o.changed) && opFirst.length > 0,
+    JSON.stringify({ op, orders }),
+  );
 
   check('No console errors or exceptions', errors.length === 0, errors.slice(0, 3).join(' | '));
   if (process.env.E2E_DEBUG) console.log(debug.join('\n'));

@@ -11,7 +11,7 @@ const ctx: EventCtx = { baselineWeeks: 'byType', level: 'sub', itemMask: null, s
 
 describe('Promo Shopper Impact layout proposals', () => {
   it('the current view by default, then proposals A and B; anything else falls back to the current view', () => {
-    expect(PROPOSALS.map((p) => `${p.id} ${p.name}`)).toEqual(['current Event panels', 'A Category summary', 'B Event detail']);
+    expect(PROPOSALS.map((p) => `${p.id} ${p.name}`)).toEqual(['current Event table', 'A Category summary', 'B Event detail']);
     expect(DEFAULT_PROPOSAL).toBe('current');
     expect(parseProposal('B')).toBe('B');
     expect(parseProposal('C')).toBe('current');

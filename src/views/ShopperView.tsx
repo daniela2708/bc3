@@ -1,5 +1,5 @@
 import { ShieldCheck } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { KeyFigures, SectionHeading, ViewSummary, type Tile } from '../components/Blocks';
 import { C, ChartCard, ChartGrid, HBars, hbarHeight, PhaseBars } from '../components/Charts';
 import { EventPicker } from '../components/EventPicker';
@@ -12,7 +12,6 @@ import { EVENTS, PROMO_LABEL } from '../data/promos';
 import { baselineText } from '../lib/baseline';
 import { eventOptions } from '../lib/eventPick';
 import { INTENSITY, INTENSITY_CHIP, intensityBand } from '../lib/fatigue';
-import { effectiveTime } from '../lib/filters';
 import { useFilters } from '../lib/filterStore';
 import { count, moneyUnit, pct, pctChange } from '../lib/format';
 import type { EventCtx } from '../lib/metrics';
@@ -155,9 +154,7 @@ export default function ShopperView() {
   );
 }
 
-// ---------------------------------------------------------------- Current · Event panels (the view as it is today)
-
-const PANEL_LIMIT = 12;
+// ---------------------------------------------------------------- Current · Event table (period key figures and every event)
 
 /** Key figures of the period (the current view): the eight workbook KPIs of the view. */
 function periodTiles(m: ShopperMetrics): Tile[] {
@@ -184,64 +181,9 @@ function periodTiles(m: ShopperMetrics): Tile[] {
   ];
 }
 
-function EventCard({ e, m, onOpen }: { e: number; m: ShopperMetrics; onOpen: () => void }) {
-  const ev = EVENTS[e];
-  return (
-    <article className="card snapshot-card shopper-panel">
-      <header>
-        <h4 title={PRICE_GROUPS[ev.pg].name}>{PRICE_GROUPS[ev.pg].name}</h4>
-        <p>
-          {ev.id} · {PROMO_LABEL[ev.type]} · {eventDates(ev)}
-        </p>
-      </header>
-      <dl>
-        <div>
-          <dt>Promo Buyer Count</dt>
-          <dd>{count(m.buyers)}</dd>
-          {vsUsual(m.buyersChange)}
-        </div>
-        <div>
-          <dt>Avg Basket Size $</dt>
-          <dd>{moneyUnit(m.basket)}</dd>
-          {vsUsual(m.basketChange)}
-        </div>
-        <div>
-          <dt>Spend Change %</dt>
-          <dd>
-            <Var value={m.spendChange} kind="pct" />
-          </dd>
-          <span className="vs-usual">vs. their usual</span>
-        </div>
-        <div>
-          <dt>Units per Basket</dt>
-          <dd>{m.upb === null ? '—' : m.upb.toFixed(1)}</dd>
-          {vsUsual(m.upbChange)}
-        </div>
-        <div>
-          <dt>New-to-Category %</dt>
-          <dd>{pct(m.newToCat)}</dd>
-          <span className="vs-usual">no category purchase in 52 wk</span>
-        </div>
-        <div>
-          <dt>Category Trips</dt>
-          <dd>{count(m.catTrips)}</dd>
-          {vsUsual(m.catTripsChange)}
-        </div>
-      </dl>
-      <button type="button" className="btn-link" onClick={onOpen}>
-        Show in {ev.type === 'HB' ? 'Hot Buy' : 'Other Promo'} Performance
-      </button>
-    </article>
-  );
-}
-
 function CurrentPanel({ events, ctx, range }: { events: number[]; ctx: EventCtx; range: { name: string; label: string } }) {
-  const { update } = useFilters();
-  const [showAll, setShowAll] = useState(false);
   const all = useMemo(() => shopperOf(events, ctx), [events, ctx]);
   const sorted = useMemo(() => events.map((e) => ({ e, m: deriveShopper(eventShopper(EVENTS[e], ctx)) })).sort((a, b) => EVENTS[b.e].start - EVENTS[a.e].start), [events, ctx]);
-  const open = (e: number) => update((s) => ({ ...s, tab: EVENTS[e].type === 'HB' ? 'hotbuy' : 'other', sel: e, event: -1, time: { ...effectiveTime(s), mode: 'all' } }));
-  const panels = showAll ? sorted : sorted.slice(0, PANEL_LIMIT);
   return (
     <>
       <KeyFigures tags={<SettingTags block="tiles" />} caption={`${range.name} · ${events.length} events · club card households`} tiles={periodTiles(all)} />
@@ -253,21 +195,6 @@ function CurrentPanel({ events, ctx, range }: { events: number[]; ctx: EventCtx;
         vs. their usual, with <b>{pct(all.newToCat)}</b> new to the category.
       </ViewSummary>
       <PrivacyNotes ctx={ctx} />
-      <section aria-label="Panel per event">
-        <h3 className="secondary-title">
-          One panel per <Term id="event">event</Term>, latest first <SettingTags block="panels" />
-        </h3>
-        <div className="shopper-grid snapshot-grid">
-          {panels.map(({ e, m }) => (
-            <EventCard key={e} e={e} m={m} onOpen={() => open(e)} />
-          ))}
-        </div>
-        {sorted.length > PANEL_LIMIT && (
-          <button type="button" className="btn-outline more-btn" onClick={() => setShowAll((v) => !v)}>
-            {showAll ? `Show the latest ${PANEL_LIMIT}` : `Show all ${sorted.length} events`}
-          </button>
-        )}
-      </section>
       <TableCard
         label="All events"
         title={
@@ -275,7 +202,7 @@ function CurrentPanel({ events, ctx, range }: { events: number[]; ctx: EventCtx;
             All events <Pending q={16} />
           </>
         }
-        sub="The same aggregates for every event, plus Transaction Count and Repeat Purchase Rate %."
+        sub="Every event in the period with its shopper aggregates; sort by any column."
       >
         <HierTable hierarchy="Price group · event" columns={EVENT_COLS.filter((c) => c.key !== 'basketLift')} rows={eventRows(sorted)} defaultSort={{ key: 'dates', dir: 'desc' }} exportTitle="Promo Shopper Impact" maxHeight={480} />
       </TableCard>

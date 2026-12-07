@@ -11,7 +11,7 @@ const hb = EVENTS.find((e) => e.type === 'HB' && e.start > 400 && e.end + 40 < 1
 
 describe('Promo Shopper Impact subtabs', () => {
   it('three subtabs: the current view first, then proposals A and B with their "What to look at" line', () => {
-    expect(PROPOSALS.map(subTabLabel)).toEqual(['Current · Event panels', 'A · Category summary', 'B · Event detail']);
+    expect(PROPOSALS.map(subTabLabel)).toEqual(['Current · Event table', 'A · Category summary', 'B · Event detail']);
     expect(PROPOSALS.map((p) => p.proposal)).toEqual([false, true, true]);
     expect(PROPOSALS.slice(1).map((p) => p.look)).toEqual([
       'Which categories gain buyers, and is the lift real vs. last year?',

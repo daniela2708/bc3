@@ -77,13 +77,22 @@ export interface BridgeStepData {
   label: string;
   value: number;
   kind: 'delta' | 'total';
+  /** Extra line in the bar's tooltip. */
+  note?: string;
 }
+
+/**
+ * Tooltip of the Cannibalization bar: what it includes and excludes. Placeholder until the cannibalization definition
+ * is agreed (#3); the prototype bar is the change of the non-promoted items of the group vs. their baseline.
+ */
+export const CANN_BAR_NOTE =
+  'What this bar includes and excludes: Definition pending (#3). In the prototype: the change in sales of the non-promoted items of the same group (Cannibalization level) vs. their baseline on promo days; negative = cannibalization, positive = halo.';
 
 /** Bridge: promo item lift → cannibalization → net incremental → rest of category → category incremental. */
 export function bridgeSteps(m: Pick<Metrics, 'incSales' | 'cannSales' | 'netIncSales' | 'catIncSales'>): BridgeStepData[] {
   return [
     { label: 'Promo item lift', value: m.incSales ?? 0, kind: 'delta' },
-    { label: 'Cannibalization', value: m.cannSales ?? 0, kind: 'delta' },
+    { label: 'Cannibalization', value: m.cannSales ?? 0, kind: 'delta', note: CANN_BAR_NOTE },
     { label: 'Net incremental', value: m.netIncSales ?? 0, kind: 'total' },
     { label: 'Rest of category', value: (m.catIncSales ?? 0) - (m.netIncSales ?? 0), kind: 'delta' },
     { label: 'Category incremental', value: m.catIncSales ?? 0, kind: 'total' },

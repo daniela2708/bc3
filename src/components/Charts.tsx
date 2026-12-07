@@ -818,6 +818,8 @@ export interface BridgeStep {
   value: number;
   /** "total" bars start at zero; "delta" bars float from the running total. */
   kind: 'delta' | 'total';
+  /** Extra explanation shown in the bar's tooltip. */
+  note?: string;
 }
 
 /** Waterfall: promo item lift → cannibalization → net, then the rest of the category → category incremental. */
@@ -861,7 +863,7 @@ export function Bridge({ steps, format, axisFormat = format, width, height }: { 
         content={({ active, payload }) => {
           if (!active || !payload?.length) return null;
           const d = payload[0].payload as BridgeStep;
-          return <TipBox title={d.label} rows={[{ label: d.kind === 'total' ? 'Total' : 'Change', value: label(d) }]} />;
+          return <TipBox title={d.label} rows={[{ label: d.kind === 'total' ? 'Total' : 'Change', value: label(d) }, ...(d.note ? [{ label: d.note, value: '' }] : [])]} />;
         }}
       />
       <Bar

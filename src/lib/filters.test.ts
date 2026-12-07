@@ -176,6 +176,15 @@ describe('scope', () => {
       expect(EVENTS[e].start).toBeLessThanOrEqual(r.to);
     }
   });
+  it('the global time filter alone bounds the event list (no separate promo start-date filter, Nov 30)', () => {
+    const wide = getScope(state({ tab: 'other', time: { ...BASE_TIME, mode: 'custom' as const, from: dayFromYMD(2025, 1, 1), to: dayFromYMD(2026, 6, 30) } })).events;
+    const r = { ...BASE_TIME, mode: 'custom' as const, from: dayFromYMD(2026, 1, 1), to: dayFromYMD(2026, 3, 31) };
+    const narrow = getScope(state({ tab: 'other', time: r })).events;
+    expect(narrow.length).toBeGreaterThan(0);
+    expect(narrow.length).toBeLessThan(wide.length);
+    expect(narrow.every((e) => wide.includes(e) && EVENTS[e].start >= r.from && EVENTS[e].start <= r.to)).toBe(true);
+    expect(Object.keys(DEFAULT_STATE).some((k) => /promoStart|startDate/i.test(k))).toBe(false);
+  });
   it('a pasted list keeps only events whose price group holds a pasted item', () => {
     const item = ITEMS[0];
     const sc = getScope(state({ tab: 'other', codes: [item.idx], time: { ...BASE_TIME, mode: 'all' } }));

@@ -216,7 +216,7 @@ export function HierTable({
             <th className="left" scope="col" aria-sort={ariaSort('label')}>
               <button type="button" className="sort-btn" onClick={() => onSort('label')}>
                 {hierarchy}
-                <span className="sort-ind" aria-hidden="true">
+                <span className={`sort-ind${sort.key === 'label' ? '' : ' idle'}`} aria-hidden="true">
                   {sort.key === 'label' ? (sort.dir === 'asc' ? '↑' : '↓') : ''}
                 </span>
               </button>
@@ -228,7 +228,7 @@ export function HierTable({
                 ) : (
                   <button type="button" className="sort-btn" onClick={() => onSort(c.key)}>
                     {c.label}
-                    <span className="sort-ind" aria-hidden="true">
+                    <span className={`sort-ind${sort.key === c.key ? '' : ' idle'}`} aria-hidden="true">
                       {sort.key === c.key ? (sort.dir === 'asc' ? '↑' : '↓') : ''}
                     </span>
                   </button>

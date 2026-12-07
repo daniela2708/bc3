@@ -10,10 +10,8 @@ import type { TabId } from './filters';
 import { methodText, SCORE_CHIP, SCORE_METHOD } from './scoring';
 import { LIFT_THRESHOLDS, THRESHOLD_CHIP } from './thresholds';
 
-/** The requirements workbook on the Weis SharePoint (opens with a Weis account). A fixed https URL, not user input. */
+/** The requirements workbook (file name only; the link to its internal location is not kept in the code). */
 export const WORKBOOK_NAME = 'UC3_KPIs_Definitions_and_Mapping.xlsx';
-export const WORKBOOK_URL =
-  'https://weismarketsinc.sharepoint.com/:x:/r/teams/DataStrategyProject/_layouts/15/Doc.aspx?sourcedoc=%7BBC164FA7-9CCD-41F9-A20C-EB56CC1F223F%7D&file=UC3_KPIs%20Definitions%20and%20Mapping.xlsx&action=default&mobileredirect=true';
 
 export type Priority = 'Must Have' | 'Should Have' | 'Nice to have';
 
@@ -44,6 +42,9 @@ export const FUNDING_BEHIND_SCENES = 'Includes vendor funding. Funding data is b
 
 /** Status of the items added after the prototype review. */
 export const REVIEW_STATUS = 'Requested in the prototype review';
+
+/** Placeholder of the score for promotions that are not Hot Buys (prototype review, Nov 30): no calculation yet. */
+export const PROMO_SCORE_PENDING = 'Score for promotions that are not Hot Buys. Criteria to be defined by the business; they must consider the Post-Promo Trend.';
 
 /** Shown in the tooltips of Promo Units and of the margin metrics (#15). */
 export const RANDOM_WEIGHT_NOTE = 'Random weight cost is being corrected; meat scope pending (#15).';
@@ -210,8 +211,8 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     priority: "Must Have",
     definition: "Gross margin dollar impact of the promotion vs. baseline for the promoted item.",
     formula: "Promo Gross Margin $ − Baseline Gross Margin $",
-    views: ['hotbuy', 'other', 'trend', 'history'],
-    note: RANDOM_WEIGHT_NOTE,
+    views: ['trend', 'history'],
+    note: `${RANDOM_WEIGHT_NOTE} Not shown in Hot Buy or Other Promo Performance, which show only Net Incremental GM $ (prototype review, Nov 30).`,
     pending: 7,
   },
   {
@@ -424,6 +425,17 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     note: `${SCORE_CHIP}. Metrics and weights (one config file, src/lib/scoring.ts): ${methodText()}. ${SCORE_METHOD} The Weights control switches between the Current and Proposed sets. Shown in Hot Buy Performance (tile with the count by verdict, table column with the verdict, Net Incremental GM $ next to it).`,
     status: `${REVIEW_STATUS} · business method`,
     pending: 19,
+  },
+  {
+    id: "promoScore",
+    name: "Promo Score (not Hot Buy)",
+    unit: "score",
+    priority: "Nice to have",
+    definition: PROMO_SCORE_PENDING,
+    formula: "Definition pending",
+    views: ['other'],
+    note: 'Placeholder only: the Other Promo Performance table shows "Definition pending" in a Promo Score column, with no calculation.',
+    status: REVIEW_STATUS,
   },
   {
     id: "promos52",

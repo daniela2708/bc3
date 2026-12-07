@@ -11,7 +11,7 @@ import { EVENTS, PROMO_LABEL } from '../data/promos';
 import { useFilters } from '../lib/filterStore';
 import { moneyAxis, moneyCompact, moneyTile, moneyUnit, pct, pctChange, signedMoney, signedMoneyTile, volumeCompact } from '../lib/format';
 import { baselineText } from '../lib/baseline';
-import { FUNDING_BEHIND_SCENES, RANDOM_WEIGHT_NOTE } from '../lib/definitions';
+import { FUNDING_BEHIND_SCENES, PROMO_SCORE_PENDING, RANDOM_WEIGHT_NOTE } from '../lib/definitions';
 import { averageScore, hotBuyScores, resultsOf } from '../lib/hotBuyScore';
 import { SCORE_MARGIN_NOTE, SCORE_METHOD, SCORE_WINDOW_NOTE, verdictCountText } from '../lib/scoring';
 import { CANN_LEVELS, derive, eventAgg, sumAggs } from '../lib/metrics';
@@ -25,13 +25,28 @@ import { RunsCompare } from './RunsCompare';
 
 
 // Net Incremental GM $ sits right after the Hot Buy Score: margin is shown next to the score, not inside it (#19).
-const HB_COLS = ['netIncGm', 'dates', 'gross', 'net', 'units', 'baseSales', 'baseUnits', 'incSales', 'incUnits', 'salesLift', 'unitLift', 'gm', 'gmPct', 'baseGm', 'incGm', 'netGm', 'catIncSales', 'catIncGm', 'cannSales', 'cannRate', 'netIncSales'];
+// Incremental GM $ (without vendor funding) is not shown: only Net Incremental GM $ (prototype review, Nov 30).
+const HB_COLS = ['netIncGm', 'dates', 'gross', 'net', 'units', 'baseSales', 'baseUnits', 'incSales', 'incUnits', 'salesLift', 'unitLift', 'gm', 'gmPct', 'baseGm', 'netGm', 'catIncSales', 'catIncGm', 'cannSales', 'cannRate', 'netIncSales'];
 const HB_HIDDEN = ['dates', 'net', 'catIncGm', 'netGm', 'incSales'];
 // Same layout as Hot Buy Performance (workbook); the extra KPI columns start hidden in the column chooser.
-const OTHER_COLS = ['type', 'dates', 'gross', 'net', 'units', 'baseSales', 'baseUnits', 'incSales', 'incUnits', 'salesLift', 'unitLift', 'gm', 'gmPct', 'baseGm', 'incGm', 'netGm', 'catIncSales', 'catIncGm', 'cannSales', 'cannRate', 'netIncSales', 'netIncGm'];
+const OTHER_COLS = ['type', 'dates', 'gross', 'net', 'units', 'baseSales', 'baseUnits', 'incSales', 'incUnits', 'salesLift', 'unitLift', 'gm', 'gmPct', 'baseGm', 'netGm', 'catIncSales', 'catIncGm', 'cannSales', 'cannRate', 'netIncSales', 'netIncGm'];
 const OTHER_HIDDEN = ['dates', 'net', 'netGm', 'incSales', 'cannRate', 'netIncSales'];
 /** Hot Buy Score column with its verdict; its cells are filled per event after the rows are built (withEventColumn). */
 const SCORE_COL: MetricCol = { key: 'score', label: 'Hot Buy Score', group: 'Score', title: SCORE_METHOD, cell: () => null, sort: () => null };
+/** Score for promotions that are not Hot Buys: a placeholder only, no calculation (criteria to be defined by the business). */
+const PROMO_SCORE_COL: MetricCol = {
+  key: 'promoScore',
+  label: 'Promo Score',
+  group: 'Score',
+  title: PROMO_SCORE_PENDING,
+  sortable: false,
+  cell: () => (
+    <span className="pending-text" title={PROMO_SCORE_PENDING}>
+      Definition pending
+    </span>
+  ),
+  sort: () => null,
+};
 
 export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
   const { state, update } = useFilters();
@@ -40,7 +55,7 @@ export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
   const basis = state.basis;
   const cols = useMemo(() => {
     const c = columnsOf(hb ? HB_COLS : OTHER_COLS, hb ? HB_HIDDEN : OTHER_HIDDEN);
-    return hb ? [SCORE_COL, ...c] : [...c.slice(0, 5), { key: 'share', label: 'Share of price group %', group: 'Sales' as const, cell: () => '', sort: () => null }, ...c.slice(5)];
+    return hb ? [SCORE_COL, ...c] : [PROMO_SCORE_COL, ...c.slice(0, 5), { key: 'share', label: 'Share of price group %', group: 'Sales' as const, cell: () => '', sort: () => null }, ...c.slice(5)];
   }, [hb]);
   /** The selected event when the user picked "All events" in the bridge (see eventPick.ts). */
   const [allAt, setAllAt] = useState<number | null>(null);
@@ -120,10 +135,10 @@ export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
     },
     { label: 'Promo Units', info: `Units (ea) and pounds (lb) sold on promo days; random-weight items count pounds, as in Total Volume (UC2). Never added together. ${RANDOM_WEIGHT_NOTE}`, ...unitsTile(all.units), sub: `Baseline ${all.baseUnits.ea > 0 ? volumeCompact(all.baseUnits.ea, 'ea') : volumeCompact(all.baseUnits.lb, 'lb')}` },
     {
-      label: 'Sales / Unit Lift %',
+      label: 'Sales Lift and Unit Lift',
       labelNode: (
         <>
-          Sales / Unit <Term id="lift">Lift</Term> %
+          Sales <Term id="lift">Lift</Term> and Unit Lift
         </>
       ),
       info: `Incremental ÷ Baseline, on ${basisWord(basis)} and on units. Baseline: ${baseWord}, average of the weeks before each event.`,
@@ -132,13 +147,12 @@ export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
       pending: 4,
     },
     {
-      label: 'Promo GM $ / %',
+      label: 'Promo GM $ and GM %',
       info: `${basisWord(basis)} − cost of goods sold. Cost (#15): DC items use the DC average cost minus scan-downs; DSD items the replacement cost that day. GM % = GM $ ÷ ${basisWord(basis)}; denominator pending (#5). Margin scope pending (#7). ${RANDOM_WEIGHT_NOTE}`,
       value: moneyTile(all.gm),
       sub: <>{pct(all.gmPct)} margin rate</>,
       pending: 15,
     },
-    { label: 'Incremental GM $', labelNode: <><Term id="incremental">Incremental</Term> GM $</>, info: `Promo GM $ − Baseline GM $ (before cannibalization and the vendor funding Net GM adds). Margin scope pending (#7). ${RANDOM_WEIGHT_NOTE}`, value: signedMoneyTile(all.incGm), sub: <>Baseline GM {moneyTile(all.baseGm)}</>, pending: 7 },
     {
       label: 'Net Incremental GM $',
       labelNode: (
@@ -188,7 +202,11 @@ export function PerformanceView({ variant }: { variant: 'hotbuy' | 'other' }) {
             <>
               <b>Hot Buy Score:</b> illustrative criteria and weights until the business defines the method; hover a score in the table for its breakdown.
             </>
-          ) : undefined
+          ) : (
+            <>
+              <b>Promo Score:</b> Definition pending. {PROMO_SCORE_PENDING}
+            </>
+          )
         }
       />
 

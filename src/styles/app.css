@@ -915,6 +915,19 @@ table.hier td {
   width: 9px;
   display: inline-block;
 }
+/* Every sortable column shows that it can be sorted, not only the active one. */
+.sort-ind.idle {
+  color: var(--n4);
+}
+/* Drawn by CSS so the header text (read by exports and checks) stays the column name. */
+.sort-ind.idle::after {
+  content: '↕';
+}
+.pending-text {
+  color: var(--n5);
+  font-size: 11.5px;
+  font-style: italic;
+}
 tr.total-row td {
   font-weight: 800;
   border-bottom: 1px solid var(--n3);

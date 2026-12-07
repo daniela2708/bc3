@@ -92,7 +92,7 @@ export default function HistoryView() {
     { label: 'Avg Promo Retail $', info: 'Promo Sales $ (selected sales basis) ÷ Promo Units; per lb for random-weight items.', value: moneyUnit(uomFirst(all.avgRetail)), sub: all.avgRetail.lb !== null ? 'per lb' : 'per unit' },
     { label: 'Sales Lift %', info: 'Incremental Sales $ ÷ Baseline Sales $, all events.', value: pctChange(all.salesLift), pending: 4 },
     { label: 'Unit Lift %', info: 'Incremental Units ÷ Baseline Units, all events.', ...uomTile(all.unitLift, true), pending: 4 },
-    { label: 'Incremental GM $', info: 'Promo GM $ − Baseline GM $, before cannibalization and funding.', value: signedMoneyTile(all.incGm) },
+    { label: 'Incremental GM $', labelNode: <><Term id="incremental">Incremental</Term> GM $</>, info: 'Promo GM $ − Baseline GM $, before cannibalization and funding.', value: signedMoneyTile(all.incGm) },
     { label: 'Net Incremental GM $', info: `${FUNDING_BEHIND_SCENES} Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $.`, value: signedMoneyTile(all.netIncGm), pending: 7 },
   ];
 

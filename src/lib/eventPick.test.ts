@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../data/promos';
-import { ALL_EVENTS, bridgeEvent, bridgeSteps, chartEvent, eventOptionLabel, eventOptions, filterOptions, SEARCHABLE_FROM, selectedInTable } from './eventPick';
+import { ALL_EVENTS, bridgeEvent, bridgeSteps, CANN_BAR_NOTE, chartEvent, eventOptionLabel, eventOptions, filterOptions, SEARCHABLE_FROM, selectedInTable } from './eventPick';
 import { DEFAULT_STATE, fromQuery, toQuery } from './filters';
 import { derive, eventAgg, sumAggs, type EventCtx } from './metrics';
 
@@ -73,5 +73,13 @@ describe('Event dropdown options', () => {
     expect(hits.slice(1).every((o) => o.label.toLowerCase().includes(name.slice(0, 5).toLowerCase()))).toBe(true);
     expect(filterOptions(opts, 'hot buy')).toHaveLength(opts.length);
     expect(filterOptions(opts, 'zzzz')).toEqual([opts[0]]);
+  });
+});
+
+describe('bridge tooltip (Nov 30)', () => {
+  it('only the Cannibalization bar carries the includes / excludes note, marked Definition pending (#3)', () => {
+    const steps = bridgeSteps({ incSales: 100, cannSales: -30, netIncSales: 70, catIncSales: 60 });
+    expect(steps.filter((x) => x.note).map((x) => x.label)).toEqual(['Cannibalization']);
+    expect(CANN_BAR_NOTE).toMatch(/includes and excludes: Definition pending \(#3\)/);
   });
 });

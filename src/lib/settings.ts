@@ -23,14 +23,14 @@ export interface SettingUse {
 /** Per view: the blocks each setting changes. A setting with no entry is not shown in that view. */
 export const AFFECTS: Record<TabId, Partial<Record<SettingKey, SettingUse>>> = {
   hotbuy: {
-    baseline: { blocks: ['tiles', 'salesChart', 'bridge', 'table'], text: 'key figures (Promo Units baseline, Sales / Unit Lift %, Incremental GM $, Net Incremental GM $), the sales vs. baseline chart, the category bridge and the baseline, lift, incremental, cannibalization and net columns of the table.' },
-    basis: { blocks: ['tiles', 'salesChart', 'bridge', 'table'], text: 'key figures (Promo Sales $ order, Sales Lift %, Promo GM $ / %, Incremental GM $, Net Incremental GM $), the sales vs. baseline chart, the category bridge and the sales, lift and margin columns of the table. Not the Hot Buy Score, which uses Net Customer Sales.' },
+    baseline: { blocks: ['tiles', 'salesChart', 'bridge', 'table'], text: 'key figures (Promo Units baseline, Sales Lift and Unit Lift, Incremental GM $, Net Incremental GM $), the sales vs. baseline chart, the category bridge and the baseline, lift, incremental, cannibalization and net columns of the table.' },
+    basis: { blocks: ['tiles', 'salesChart', 'bridge', 'table'], text: 'key figures (Promo Sales $ order, Sales Lift %, Promo GM $ and GM %, Incremental GM $, Net Incremental GM $), the sales vs. baseline chart, the category bridge and the sales, lift and margin columns of the table. Not the Hot Buy Score, which uses Net Customer Sales.' },
     cann: { blocks: ['tiles', 'bridge', 'table'], text: 'the Net Incremental GM $ key figure, the Cannibalization step of the category bridge and the Cannibalized Sales $, Cannibalization Rate %, Net Incremental Sales $ and Net Incremental GM $ columns of the table.' },
     weights: { blocks: ['tiles', 'table'], text: 'the Hot Buy Score key figure (average and count by verdict) and the Hot Buy Score column of the table. Nothing else.' },
   },
   other: {
-    baseline: { blocks: ['tiles', 'salesChart', 'bridge', 'table', 'runs'], text: 'key figures (Promo Units baseline, Sales / Unit Lift %, Incremental GM $, Net Incremental GM $), the sales vs. baseline chart, the category bridge, the baseline, lift, incremental, cannibalization and net columns of the table and the runs of the same promo.' },
-    basis: { blocks: ['tiles', 'salesChart', 'bridge', 'table', 'runs'], text: 'key figures (Promo Sales $ order, Sales Lift %, Promo GM $ / %, Incremental GM $, Net Incremental GM $), the sales vs. baseline chart, the category bridge, the sales, lift and margin columns of the table and the runs of the same promo.' },
+    baseline: { blocks: ['tiles', 'salesChart', 'bridge', 'table', 'runs'], text: 'key figures (Promo Units baseline, Sales Lift and Unit Lift, Incremental GM $, Net Incremental GM $), the sales vs. baseline chart, the category bridge, the baseline, lift, incremental, cannibalization and net columns of the table and the runs of the same promo.' },
+    basis: { blocks: ['tiles', 'salesChart', 'bridge', 'table', 'runs'], text: 'key figures (Promo Sales $ order, Sales Lift %, Promo GM $ and GM %, Incremental GM $, Net Incremental GM $), the sales vs. baseline chart, the category bridge, the sales, lift and margin columns of the table and the runs of the same promo.' },
     cann: { blocks: ['tiles', 'bridge', 'table', 'runs'], text: 'the Net Incremental GM $ key figure, the Cannibalization step of the category bridge, the cannibalization and net columns of the table and the Net Incremental GM $ row of the runs of the same promo.' },
   },
   post: {
@@ -47,8 +47,8 @@ export const AFFECTS: Record<TabId, Partial<Record<SettingKey, SettingUse>>> = {
     baseline: { blocks: ['tiles', 'panels', 'table'], text: 'the "usual" behaviour of the same buyers (spend change and every vs. usual comparison) in the key figures, event panels and table.' },
   },
   trend: {
-    baseline: { blocks: ['tiles', 'liftChart', 'netIncChart', 'table'], text: 'key figures (Sales / Unit Lift %, Net Incremental GM $), the lift and Net Incremental GM $ charts and the lift, incremental, net and Post-Promo Dip % rows of the runs table.' },
-    basis: { blocks: ['tiles', 'liftChart', 'netIncChart', 'table'], text: 'key figures (Promo GM $ / %, Sales / Unit Lift %, Net Incremental GM $), the lift and Net Incremental GM $ charts and the sales, lift and margin rows of the runs table.' },
+    baseline: { blocks: ['tiles', 'liftChart', 'netIncChart', 'table'], text: 'key figures (Sales Lift and Unit Lift, Net Incremental GM $), the lift and Net Incremental GM $ charts and the lift, incremental, net and Post-Promo Dip % rows of the runs table.' },
+    basis: { blocks: ['tiles', 'liftChart', 'netIncChart', 'table'], text: 'key figures (Promo GM $ and GM %, Sales Lift and Unit Lift, Net Incremental GM $), the lift and Net Incremental GM $ charts and the sales, lift and margin rows of the runs table.' },
     cann: { blocks: ['tiles', 'netIncChart', 'table'], text: 'the Net Incremental GM $ key figure, the Net Incremental GM $ per run chart and the Net Incremental GM $ row of the runs table.' },
   },
 };

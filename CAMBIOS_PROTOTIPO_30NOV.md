@@ -1,0 +1,426 @@
+# Cambios al prototipo UC3 pedidos en la presentación del 30 nov
+
+Plan de trabajo. **Nada de esto está implementado todavía**: se implementa solo después de aprobar el plan.
+
+Reglas que aplican a todos los cambios:
+
+- Los datos siguen siendo dummy.
+- No se inventan reglas de negocio ni fórmulas.
+  - Lo que está PENDIENTE DE DEFINICIÓN solo deja un placeholder visible ("Definición pendiente"), sin lógica nueva.
+  - Lo de FASE 2 solo se lista.
+- El texto de la interfaz, el README y los comentarios del código siguen en inglés.
+  - El placeholder en pantalla diría "Definition pending", el chip que ya usa el prototipo.
+  - Si prefieres que diga literalmente "Definición pendiente", avísame.
+- Cada cambio corre `npm test`, `npm run lint`, `npm run build` y `npm run test:e2e`, y actualiza el README (la tabla de trazabilidad se genera desde `src/lib/definitions.ts`).
+
+## Dónde vive cada cosa hoy
+
+| Pestaña o pieza | Archivo principal |
+|---|---|
+| Lista de pestañas, filtros que usa cada una, estado y URL | `src/lib/filters.ts` (`TABS`, `VIEW_FILTERS`, `toQuery` / `fromQuery`) |
+| Navegación entre pestañas | `src/App.tsx`, `src/components/Blocks.tsx` (`BottomBar`) |
+| Filtros globales (barra superior) | `src/components/FilterCard.tsx`, `PriceGroupPicker.tsx` (pegar UPCs), `SkuSearch.tsx`, `EventPicker.tsx`, `StorePopover.tsx` |
+| Qué eventos e items entran según los filtros | `src/lib/selectors.ts` (`itemMaskOf`, `candidateEvents`, `getScope`) |
+| Hot Buy Performance y Other Promo Performance (comparten código) | `src/views/PerformanceView.tsx` |
+| Post-Promo Trend | `src/views/PostPromoView.tsx`, `src/views/PromoWindowCard.tsx` |
+| Promo History | `src/views/HistoryView.tsx`, `src/components/HeatMap.tsx`, `src/lib/heatmap.ts` |
+| Promo Shopper Impact (subpestañas Current, A Category summary, B Event detail) | `src/views/ShopperView.tsx`, `src/lib/shopperProposals.ts`, `src/lib/shopper.ts` |
+| Promo Run Trend (comparación entre corridas) | `src/views/RunTrendView.tsx`, `src/views/RunsCompare.tsx`, `src/lib/thresholds.ts` |
+| Definiciones de KPIs y preguntas abiertas | `src/lib/definitions.ts`, mostradas en `src/components/DefinitionsDrawer.tsx` |
+| Glosario (tooltips de términos) | `src/lib/glossary.ts`, `src/components/Term.tsx` |
+| Textos de cada vista | `src/lib/viewInfo.ts` |
+| Hot Buy Score | `src/lib/scoring.ts`, `src/lib/hotBuyScore.ts`, `src/components/Score.tsx` |
+| Promo fatigue y "below floor" | `src/lib/fatigue.ts` |
+| Tablas, gráficas y exportación a Excel | `src/components/HierTable.tsx`, `src/components/Charts.tsx` (`ChartCard`), `src/components/ExportButton.tsx`, `src/lib/xlsx.ts` |
+| Datos dummy | `src/data/products.ts` (catálogo), `src/data/promos.ts` (eventos), `src/data/generate.ts` |
+
+---
+
+## Filtros globales
+
+### F1 · Toggle "incluir price group / price association"
+
+- **Pestaña o componente:** filtros globales, Product.
+- **Descripción:** al escribir o pegar un UPC se agregan todos los items de su price group. Un toggle permite apagarlo para elegir items a mano.
+- **Archivos:**
+  - `src/components/PriceGroupPicker.tsx`: agregar el toggle junto a "Paste UPCs".
+  - `src/components/SkuSearch.tsx`, si "escribir un UPC" incluye el buscador de SKU.
+  - `src/lib/filterStore.tsx`: acción `codes`, que expande al price group cuando el toggle está encendido.
+  - `src/lib/filters.ts`: nuevo campo de estado, validado en la URL.
+  - `src/lib/selectors.ts` (`itemMaskOf`).
+  - Pruebas en `src/lib/filters.test.ts`, más un e2e.
+- **Comportamiento hoy:** la lista pegada deja solo esos items dentro de cada price group. Los eventos se eligen por su price group, pero las métricas solo suman los items pegados.
+- **Prioridad:** AHORA
+- **Esfuerzo:** medio
+- **Dependencias o dudas:**
+  - Falta definir si el toggle viene **encendido por default**.
+  - Category Analyzer tiene **tres** opciones (sin links, todos los links, combinar items linkeados). ¿El prototipo replica las tres o solo un toggle de dos estados? Mientras se define, propongo el toggle de dos estados.
+  - "Al escribir un UPC": ¿aplica solo a la lista pegada o también al buscador de SKU Number?
+  - Depende de la pregunta #13: si la tabla de price association de Retalix HQ guarda historia. En los datos dummy, cada SKU tiene un price group fijo.
+
+### F2 · Filtro por category manager
+
+- **Pestaña o componente:** filtros globales.
+- **Descripción:** filtrar por category manager.
+- **Archivos:**
+  - `src/data/products.ts`: agregar un CM ficticio por categoría, compartido con SC1.
+  - `src/lib/filters.ts`: estado, URL y `VIEW_FILTERS`.
+  - `src/lib/selectors.ts` (`itemMaskOf`).
+  - `src/components/FilterCard.tsx`.
+  - Pruebas.
+- **Prioridad:** NICE TO HAVE
+- **Esfuerzo:** medio, o bajo si se hace después de SC1, que ya agrega el campo CM.
+- **Dependencias o dudas:**
+  - ¿El CM se asigna por categoría, por subcategoría o por price group?
+  - Los nombres serían ficticios (dummy).
+
+### F3 · No agregar filtro por fecha de inicio de la promo (verificar)
+
+- **Pestaña o componente:** filtros globales, selector de eventos.
+- **Descripción:** no se agrega filtro nuevo. Solo hay que verificar que el filtro de tiempo global siga acotando la lista de eventos.
+- **Archivos:**
+  - Solo lectura de `src/lib/selectors.ts` (`candidateEvents`: un evento entra si empieza dentro del rango) y `src/components/EventPicker.tsx`.
+  - Agregar una prueba que lo fije y una comprobación e2e.
+- **Prioridad:** NO HACER (solo verificación)
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:** ninguna. Hoy funciona así en el código.
+
+---
+
+## Hot Buy Performance
+
+### HB1 · Tarjeta "Sales / Unit Lift"
+
+- **Pestaña o componente:** Hot Buy Performance, tarjetas. También aparece en Promo Run Trend.
+- **Descripción:** quitar la "/" y usar un título claro, por ejemplo "Sales Lift and Unit Lift".
+- **Archivos:**
+  - `src/views/PerformanceView.tsx` (tile `Sales / Unit Lift %`).
+  - Revisar el mismo patrón en `src/views/RunTrendView.tsx` y en `Promo GM $ / %`.
+  - Actualizar los textos que buscan ese título en `scripts/e2e.mjs`.
+- **Prioridad:** AHORA
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:**
+  - ¿Se aplica el mismo criterio a las otras tarjetas con dos KPIs ("Promo GM $ / %", "Promo Sales $" con Gross y Net) y a las demás pestañas? Propongo hacerlo igual en todas, por consistencia.
+
+### HB2 · Quitar la tarjeta Incremental GM
+
+- **Pestaña o componente:** Hot Buy Performance, tarjetas.
+- **Descripción:** eliminar la tarjeta "Incremental GM $" (la que no trae vendor funding) y dejar solo "Net Incremental GM $", con todo el funding incluido.
+- **Archivos:**
+  - `src/views/PerformanceView.tsx`: lista de tiles.
+  - Revisar si Other Promo Performance comparte la misma lista (usa el mismo componente).
+  - `scripts/e2e.mjs`: el conteo de tiles cambia.
+- **Prioridad:** AHORA
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:**
+  - **Duda abierta, no se implementa:** si además debe haber una versión con canibalización y otra sin canibalización.
+  - ¿Se quita solo la tarjeta, o también la columna "Incremental GM $" de la tabla? Hoy la tabla la muestra; propongo quitar solo la tarjeta.
+  - ¿Aplica también a Other Promo Performance?
+
+### HB3 · Tooltip en la barra de canibalización del bridge
+
+- **Pestaña o componente:** Hot Buy Performance, gráfica "Category / subcategory bridge" (también en Other Promo Performance).
+- **Descripción:** tooltip en el paso "Cannibalization" que explique qué incluye y qué no. El texto queda como placeholder.
+- **Archivos:**
+  - `src/components/Charts.tsx` (`Bridge`, campo de tooltip opcional por paso).
+  - `src/views/PerformanceView.tsx`: los pasos del bridge.
+  - El texto, en `src/lib/glossary.ts` o `definitions.ts`.
+- **Prioridad:** AHORA
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:** el texto definitivo depende de HB6. Mientras tanto el tooltip diría "Definition pending (#3)" y que la definición no sale de los slides de Mike Green.
+
+### HB4 · Descarga a Excel en todas las gráficas y tablas
+
+- **Pestaña o componente:** todas las pestañas.
+- **Descripción:** confirmar que todas las gráficas y tablas tienen descarga a Excel.
+- **Revisión inicial del código:**
+  - Las 13 gráficas `ChartCard` pasan su `table`, que trae los botones Excel y Table.
+  - Todas las `HierTable` tienen `exportTitle`, y la tabla de corridas (`RunsCompare`) tiene su botón.
+  - Faltan por revisar:
+    - el heat map de Promo History (`HeatMap.tsx`);
+    - el desglose del Hot Buy Score (`Score.tsx`, tabla dentro de un tooltip);
+    - las tarjetas de KPIs, que hoy no exportan;
+    - los paneles por evento de Shopper.
+- **Archivos:** según lo que salga de la revisión. Agregar una comprobación e2e que cuente un botón Excel por gráfica y por tabla.
+- **Prioridad:** AHORA
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:** ¿las tarjetas de KPIs también deben exportarse, o solo gráficas y tablas?
+
+### HB5 · Botón global para descargar todo en un solo workbook
+
+- **Pestaña o componente:** global (encabezado).
+- **Descripción:** un botón que descargue un workbook con una pestaña por visual, para subirlo a Copilot.
+- **Archivos:**
+  - `src/lib/xlsx.ts`: hoy escribe **una sola hoja**; habría que extenderlo a varias.
+  - Un registro de "hojas" que cada `ChartCard` y `HierTable` alimente.
+  - `src/components/Header.tsx`.
+  - Pruebas de `xlsx`.
+- **Prioridad:** NICE TO HAVE
+- **Esfuerzo:** alto
+- **Dependencias o dudas:**
+  - ¿Todas las pestañas o solo la pestaña activa?
+  - ¿Con los filtros actuales?
+  - Límite de 31 caracteres por nombre de hoja en Excel.
+
+### HB6 · Definición de canibalización
+
+- **Pestaña o componente:** definiciones (Hot Buy y Other Promo).
+- **Descripción:** no usar la definición de los slides de Mike Green.
+- **Archivos:** `src/lib/definitions.ts`. Hoy la fórmula de canibalización y otras dos citan "Michael Green's Hot Buy slides"; se reemplazan por "Definition pending (#3)". También `src/lib/glossary.ts` (`cannibalization`).
+- **Prioridad:** PENDIENTE DE DEFINICIÓN
+- **Esfuerzo:** bajo (solo texto y placeholder)
+- **Dependencias o dudas:**
+  - El cálculo actual del prototipo (grupo por brand / brand-category / category) ¿se queda como ilustrativo o se oculta?
+  - Revisar si las otras referencias a los slides de Michael Green en `definitions.ts` (category incremental sales y spend change) también deben quitarse.
+
+### HB7 · Definición del baseline
+
+- **Pestaña o componente:** definiciones y control "Baseline window".
+- **Descripción:** queda pendiente; probablemente será el de Cognira.
+- **Archivos:** `src/lib/definitions.ts` (#4: agregar "probablemente Cognira"), `src/lib/glossary.ts` (`baseline`).
+- **Prioridad:** PENDIENTE DE DEFINICIÓN
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:** el control de ventana (2 / 4 / 8 / 13 / 52 semanas) ¿se mantiene mientras tanto?
+
+---
+
+## Other Promo Performance
+
+### OP1 · Placeholder de score para promos que no son Hot Buy
+
+- **Pestaña o componente:** Other Promo Performance, tabla, y posiblemente una tarjeta.
+- **Descripción:** columna y nota "Promo Score" con "Definition pending", sin cálculo.
+- **Archivos:**
+  - `src/views/PerformanceView.tsx`: hoy `SCORE_COL` solo existe en la variante Hot Buy.
+  - `src/components/Score.tsx`: un estado "pendiente".
+  - `src/lib/definitions.ts`: un KPI nuevo marcado como pendiente, que el README toma.
+- **Prioridad:** AHORA
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:**
+  - Los criterios los define el negocio y deben considerar el Post-Promo Trend.
+  - ¿Se muestra como columna, como tarjeta o como ambas?
+  - ¿Lleva número de pregunta abierta?
+
+### OP2 · Todas las columnas de la tabla ordenables
+
+- **Pestaña o componente:** Other Promo Performance, tabla "Promotions by price group".
+- **Descripción:** que todas las columnas se puedan ordenar.
+- **Archivos:**
+  - `src/components/HierTable.tsx`. En el código, todas las columnas se ordenan con clic en el encabezado, salvo las que tengan `sortable: false`, y ninguna lo tiene. El orden por default es Net Incremental GM.
+  - `src/views/PerformanceView.tsx`: la columna del score devuelve `sort: () => null`.
+- **Prioridad:** AHORA
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:** **hay que reproducirlo primero en el navegador.** Puede ser que el encabezado no se vea clicable, que las filas de SKU no se reordenen o que el problema esté en otra tabla. Se corrige lo que aparezca y se agrega un e2e que ordene por varias columnas.
+
+---
+
+## Post-Promo Trend
+
+### PP1 · Bulk buying y Hot Buys que no llegaron al baseline
+
+- **Pestaña o componente:** Post-Promo Trend.
+- **Descripción:**
+  - Detectar bulk buying: clientes que compraron en promo y no volvieron a comprar en X semanas.
+  - Una lista de Hot Buys que no llegaron al baseline.
+- **Archivos:** `src/views/PostPromoView.tsx`, `src/lib/shopper.ts` (agregados de Club Card), `src/lib/definitions.ts`.
+- **Prioridad:** NICE TO HAVE (posible alcance)
+- **Esfuerzo:** medio
+- **Dependencias o dudas:**
+  - Falta definir **X semanas**.
+  - "Clientes" tendría que ser un agregado por evento, nunca a nivel cliente (regla de la vista Shopper).
+  - "No llegaron al baseline": ¿Sales Lift o Unit Lift menor que cero, durante la promo o después?
+  - Se parece a Repeat Purchase Rate % (level 2).
+
+### PP2 · Hot Buys de una sola tienda vs. de compañía
+
+- **Pestaña o componente:** Post-Promo Trend.
+- **Descripción:** separar Hot Buys de una sola tienda contra Hot Buys de compañía.
+- **Archivos:** no se toca nada. Haría falta un atributo de alcance por evento en `src/data/promos.ts`.
+- **Prioridad:** FASE 2
+- **Esfuerzo:** medio
+- **Dependencias o dudas:** solo se lista.
+
+---
+
+## Promo History
+
+### PH1 · Average retail y % de descuento en el heat map
+
+- **Pestaña o componente:** Promo History, heat map.
+- **Descripción:** mostrar el average retail y el % de descuento de cada bloque, superpuesto o en el hover. Si solo cabe uno, va el precio.
+- **Archivos:** `src/lib/heatmap.ts` (agregar avg retail y depth a cada celda, con datos que ya existen en las métricas) y `src/components/HeatMap.tsx` (hover).
+- **Prioridad:** NICE TO HAVE
+- **Esfuerzo:** medio
+- **Dependencias o dudas:** si una celda agrupa varios eventos o mezcla ea y lb, el average retail no se puede sumar entre unidades distintas. Habría que mostrar "—" o el valor por unidad de medida.
+
+### PH2 · ¿Las rewards cuentan como promoción?
+
+- **Pestaña o componente:** Promo History (y definiciones).
+- **Descripción:** queda pendiente.
+- **Archivos:** `src/lib/definitions.ts` (pregunta abierta nueva o nota) y un placeholder en `HistoryView`.
+- **Prioridad:** PENDIENTE DE DEFINICIÓN
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:** hoy el README dice que rewards y lealtad están fuera de alcance. ¿Lleva número en el tracker?
+
+### PH3 · "Discount below floor"
+
+- **Pestaña o componente:** Promo History.
+- **Descripción:** los floors van a vivir en Cognira, no en el dashboard.
+- **Archivos:** ninguno.
+- **Prioridad:** FASE 2
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:** **hoy el prototipo ya muestra "Below floor"** (`src/lib/fatigue.ts`, `DEPTH_FLOOR`, umbrales del Promo Hygiene Review). ¿Se oculta ahora o se deja hasta Fase 2? El plan no lo toca sin tu confirmación.
+
+### PH4 · Promo fatigue viene de Cognira
+
+- **Pestaña o componente:** Promo History (bandera de fatigue).
+- **Descripción:** hay que revisar el cálculo de Cognira.
+- **Archivos:** `src/lib/fatigue.ts` y `src/lib/definitions.ts` (marca "Definition pending"), y el chip de la bandera en `HistoryView`.
+- **Prioridad:** PENDIENTE DE DEFINICIÓN
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:** hoy la bandera tiene lógica propia: frecuencia más eficiencia, con umbrales del Promo Hygiene Review. Según la regla, lo pendiente no lleva lógica nueva. ¿Se deja la actual con el chip "Definition pending", o se reemplaza por un placeholder sin cálculo?
+
+---
+
+## Promo Shopper Impact
+
+La pestaña completa tiene menor prioridad que lo financiero.
+
+### SI1 · Rehacer la gráfica de Event Detail en dos gráficas
+
+- **Pestaña o componente:** Promo Shopper Impact, subpestaña B "Event detail", gráfica "Buyers and baskets before, during and after".
+- **Descripción:** dos gráficas de 3 barras (antes, durante, después), cada una con el cambio neto arriba:
+  - promo buyers;
+  - baskets con el item.
+- **Archivos:** `src/views/ShopperView.tsx` (`EventPanel`). Los datos ya existen: buyers y baskets antes, durante y después (4 semanas). Posiblemente una variante de barras en `src/components/Charts.tsx`.
+- **Prioridad:** AHORA
+- **Esfuerzo:** medio
+- **Dependencias o dudas:**
+  - "Cambio neto": ¿es durante vs. antes, después vs. antes, o los dos?
+  - "Después" no existe hasta que pasan las 4 semanas. Mientras tanto, la tercera barra va vacía con "—".
+
+### SI2 · Panel de eventos: quitar tiles y el link "Show in"
+
+- **Pestaña o componente:** Promo Shopper Impact, subpestaña "Current · Event panels".
+- **Descripción:** quitar las tarjetas por evento y dejar la tabla con columnas ordenables. Quitar el link "Show in … Performance".
+- **Archivos:** `src/views/ShopperView.tsx` (`CurrentPanel`, `EventCard`); `src/lib/shopperProposals.ts` (descripción de la subpestaña); `scripts/e2e.mjs`.
+- **Prioridad:** AHORA
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:** ¿"quitar las tiles" son solo las tarjetas por evento, o también las 8 tarjetas de KPIs del periodo arriba del panel?
+
+### SI3 · Tooltips con la definición de cada KPI
+
+- **Pestaña o componente:** Promo Shopper Impact, encabezados de la tabla y tarjetas.
+- **Descripción:** tooltip con la definición de cada KPI, por ejemplo basket lift y new to category.
+- **Archivos:**
+  - `src/lib/glossary.ts`: agregar términos; hoy no hay entradas de shopper salvo `event`.
+  - `src/views/ShopperView.tsx`: `<Term>` en encabezados y tarjetas, o `title` en `EVENT_COLS`.
+  - Los textos se toman tal cual de `src/lib/definitions.ts`, sin redactar definiciones nuevas.
+- **Prioridad:** AHORA
+- **Esfuerzo:** bajo a medio
+- **Dependencias o dudas:** los KPIs de Shopper siguen con definición pendiente (#16 y #11), así que los tooltips dirían la definición del workbook más el chip.
+
+### SI4 · Category Summary se queda
+
+- **Pestaña o componente:** Promo Shopper Impact, subpestaña A.
+- **Descripción:** sin cambio, con prioridad baja.
+- **Prioridad:** SIN CAMBIO
+- **Esfuerzo:** —
+- **Dependencias o dudas:** ninguna.
+
+---
+
+## Nueva pestaña
+
+### SC1 · Pestaña "Scorecard"
+
+- **Pestaña o componente:** pestaña nueva, a pantalla completa.
+- **Descripción:**
+  - Una tabla por promoción a nivel price group, con Category Incremental Sales, Cannibalized Sales, Net Incremental Sales y Net Incremental GM.
+  - Todas las columnas ordenables, por ejemplo para ver las 5 peores promos de un CM.
+- **Archivos:**
+  - `src/data/products.ts`: CM ficticio, compartido con F2.
+  - `src/lib/filters.ts`: `TabId`, `TABS`, `VIEW_FILTERS` y tiempo por default.
+  - `src/App.tsx`.
+  - Vista nueva `src/views/ScorecardView.tsx`, que reutiliza `HierTable` y `METRIC_COLS` de `src/views/common.tsx`.
+  - `src/lib/viewInfo.ts` y `src/lib/definitions.ts` (las métricas ya están definidas).
+  - README, `scripts/e2e.mjs` y pruebas.
+- **Prioridad:** AHORA
+- **Esfuerzo:** alto
+- **Dependencias o dudas:**
+  - ¿Incluye todos los tipos de promo o solo Hot Buys?
+  - ¿Lleva columna CM visible? Para "las 5 peores de un CM" hace falta la columna o el filtro F2.
+  - ¿Respeta los filtros globales y los controles de baseline y canibalización?
+  - ¿En qué posición va la pestaña?
+  - "Pantalla completa": ¿sin la barra de filtros, o la tabla a todo el ancho con la barra visible?
+
+---
+
+## Pestaña de comparación entre corridas (Promo Run Trend)
+
+### CR1 · Umbrales verde, amarillo y rojo configurables en un solo lugar
+
+- **Pestaña o componente:** Promo Run Trend, colores de lift.
+- **Descripción:** los umbrales son de ejemplo y deben quedar configurables en un solo lugar.
+- **Archivos:**
+  - `src/lib/thresholds.ts`: **ya concentra** `LIFT_THRESHOLDS` (alto ≥ 30 %, medio ≥ 10 %) con el chip "Illustrative thresholds".
+  - Verificar que `RunTrendView.tsx` y `RunsCompare.tsx` no tengan valores escritos a mano, y cambiar el chip a "Definition pending".
+- **Prioridad:** PENDIENTE DE DEFINICIÓN
+- **Esfuerzo:** bajo
+- **Dependencias o dudas:** los valores reales los define el negocio.
+
+---
+
+## Hallazgo de seguridad (no estaba en la lista)
+
+Hay una **URL interna de SharePoint de Weis** escrita en el código:
+
+- `src/lib/definitions.ts` (`WORKBOOK_URL`, enlace al workbook de requerimientos);
+- el dialog de definiciones la usa, y `scripts/e2e.mjs` comprueba ese link.
+
+No es una credencial, pero expone el nombre del sitio y del equipo de SharePoint en un repo que puede ser público. Propuesta: quitar el link y dejar solo el nombre del archivo, o leer la URL de una variable de entorno. No lo toco hasta que lo confirmes.
+
+No encontré contraseñas, tokens ni llaves en el código. La contraseña de acceso vive solo como hash en `.env.local`, que git ignora.
+
+---
+
+## Orden de implementación sugerido
+
+**1. AHORA, esfuerzo bajo**
+
+1. F3: prueba que fija que el filtro de tiempo acota los eventos (no se agrega filtro).
+2. HB1: títulos de las tarjetas con dos KPIs.
+3. HB2: quitar la tarjeta Incremental GM.
+4. HB3: tooltip placeholder en la barra de canibalización.
+5. HB4: revisar la descarga a Excel y cubrir lo que falte.
+6. OP2: reproducir y corregir el orden de columnas.
+7. OP1: placeholder de score para promos que no son Hot Buy.
+8. SI2: quitar las tarjetas por evento y el link "Show in".
+
+**2. AHORA, esfuerzo medio o alto**
+
+9. SI3: tooltips de los KPIs de Shopper.
+10. F1: toggle de price group (después de que se defina el default).
+11. SI1: Event Detail en dos gráficas.
+12. SC1: pestaña Scorecard, con el campo CM en los datos dummy.
+
+**3. PENDIENTE DE DEFINICIÓN (solo placeholders visibles, sin lógica nueva)**
+
+13. HB6 y HB7: textos de canibalización (sin Michael Green) y baseline (probablemente Cognira).
+14. CR1: chip "Definition pending" en los umbrales, ya centralizados.
+15. PH4: promo fatigue marcada como pendiente (según la respuesta a la duda).
+16. PH2: rewards como pregunta abierta.
+
+**4. NICE TO HAVE (si hay tiempo y se aprueban)**
+
+17. F2: filtro por category manager (reutiliza el campo CM de SC1).
+18. PH1: average retail en el hover del heat map.
+19. PP1: bulk buying y Hot Buys bajo el baseline (después de definir X semanas).
+20. HB5: workbook global con una hoja por visual.
+
+**5. FASE 2 (no se implementa)**
+
+- PP2: Hot Buys de una sola tienda vs. de compañía.
+- PH3: discount below floor (pendiente decidir si se oculta el actual).
+
+**Sin cambio:** SI4. **No hacer:** F3 (solo la verificación del paso 1).
