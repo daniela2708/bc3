@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- export helpers sit with the button */
 import { FileSpreadsheet } from 'lucide-react';
-import { isValidElement, type ReactNode } from 'react';
+import { isValidElement, useRef, type ReactNode } from 'react';
+import { useRegisterSheet } from './ExportAll';
 import { downloadXlsx, type XCell, type XSheet } from '../lib/xlsx';
 import { CellBar, Var } from './ui';
 import { pctChange, pts } from '../lib/format';
@@ -24,8 +25,11 @@ export function nodeText(node: ReactNode): string {
 }
 
 export function ExportButton({ getSheet, fileName, label = 'Excel', iconOnly = false }: { getSheet: () => XSheet; fileName: string; label?: string; iconOnly?: boolean }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useRegisterSheet(ref, fileName, getSheet);
   return (
     <button
+      ref={ref}
       type="button"
       className={`chart-view-btn${iconOnly ? ' icon-only' : ''}`}
       onClick={() => downloadXlsx(getSheet(), `${fileName} ${new Date().toISOString().slice(0, 10)}`)}

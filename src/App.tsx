@@ -1,6 +1,7 @@
 import { Component, Suspense, useCallback, useState, type ErrorInfo, type ReactNode } from 'react';
 import { BottomBar } from './components/Blocks';
 import { DefinitionsDrawer } from './components/DefinitionsDrawer';
+import { DownloadAllButton, ExportRegistryProvider } from './components/ExportAll';
 import { FilterCard } from './components/FilterCard';
 import { Disclaimer, Header } from './components/Header';
 import { actions, FilterProvider, useFilters } from './lib/filterStore';
@@ -93,9 +94,14 @@ function Shell() {
       <main className="page">
         <FilterCard />
         <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${state.tab}`}>
-          <ErrorBoundary resetKey={`${toQuery(state)}#${state.codes.join(',')}`} onResetFilters={() => update(actions.reset())} onReload={() => window.location.reload()}>
-            <Suspense fallback={<section className="card empty-card">Loading view…</section>}>{view}</Suspense>
-          </ErrorBoundary>
+          <ExportRegistryProvider>
+            <div className="view-actions">
+              <DownloadAllButton />
+            </div>
+            <ErrorBoundary resetKey={`${toQuery(state)}#${state.codes.join(',')}`} onResetFilters={() => update(actions.reset())} onReload={() => window.location.reload()}>
+              <Suspense fallback={<section className="card empty-card">Loading view…</section>}>{view}</Suspense>
+            </ErrorBoundary>
+          </ExportRegistryProvider>
         </div>
       </main>
       <BottomBar

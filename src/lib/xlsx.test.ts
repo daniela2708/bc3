@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildXlsx, crc32, parseCell } from './xlsx';
+import { buildWorkbook, buildXlsx, crc32, parseCell, sheetNames } from './xlsx';
 
 describe('Excel export', () => {
   it('turns displayed values back into typed numbers', () => {
@@ -27,5 +27,24 @@ describe('Excel export', () => {
 
   it('computes standard CRC-32', () => {
     expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
+  });
+
+  it('makes valid, unique tab names (31 characters, no : \\ / ? * [ ])', () => {
+    const names = sheetNames(['Filters', 'Sales Lift % by Promo Depth Band and more words', 'A/B: test?', 'filters', 'Filters']);
+    expect(names.every((n) => n.length <= 31 && !/[:\\/?*[\]]/.test(n))).toBe(true);
+    expect(new Set(names.map((n) => n.toLowerCase())).size).toBe(names.length);
+    expect(names[0]).toBe('Filters');
+  });
+
+  it('builds one workbook with a tab per sheet, in order', () => {
+    const sheet = (t: string) => ({ title: t, head: ['A'], rows: [[1]] });
+    const text = new TextDecoder().decode(buildWorkbook([{ sheet: sheet('F'), name: 'Filters' }, { sheet: sheet('X'), name: 'Chart' }, { sheet: sheet('Y'), name: 'Table' }]));
+    expect(text).toContain('xl/worksheets/sheet3.xml');
+    expect(text.indexOf('<sheet name="Filters"')).toBeLessThan(text.indexOf('<sheet name="Chart"'));
+    expect(text.indexOf('<sheet name="Chart"')).toBeLessThan(text.indexOf('<sheet name="Table"'));
+  });
+
+  it('refuses an empty workbook', () => {
+    expect(() => buildWorkbook([])).toThrow();
   });
 });

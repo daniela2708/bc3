@@ -160,6 +160,23 @@ async function main() {
     check(`${title}: no inline link to the KPI definitions`, inlineDefs.length === 0, JSON.stringify(inlineDefs));
     const [minTiles, maxTiles] = TILE_RANGE[tab] ?? [5, 8];
     check(`${title} renders`, !info.error && info.tiles >= minTiles && info.tiles <= maxTiles && info.pending > 0 && info.rows > 0, `${info.tiles} tiles · ${info.rows} table rows · ${info.charts} charts · ${info.pending} pending marks`);
+    // HB5: "Download all (Excel)" at the top right builds one workbook: Filters first, then one tab per chart and table.
+    const all = await evaluate(`(async () => {
+      const btn = [...document.querySelectorAll('#tab-panel .view-actions button')].find((b) => b.textContent.includes('Download all (Excel)'));
+      if (!btn) return { found: false };
+      const r = btn.getBoundingClientRect(), t = document.querySelector('#section-title').getBoundingClientRect(), p = document.querySelector('#tab-panel').getBoundingClientRect();
+      const exports = document.querySelectorAll('#tab-panel button[title="Export to Excel"], #tab-panel button[title="Download as Excel (.xlsx)"]').length;
+      const orig = URL.createObjectURL, origClick = HTMLAnchorElement.prototype.click;
+      let blob = null;
+      URL.createObjectURL = (b) => { blob = b; return orig.call(URL, b); };
+      HTMLAnchorElement.prototype.click = function () {};
+      try { btn.click(); } finally { URL.createObjectURL = orig; HTMLAnchorElement.prototype.click = origClick; }
+      if (!blob) return { found: true, exports, blob: false };
+      const text = new TextDecoder().decode(await blob.arrayBuffer());
+      const names = [...text.matchAll(/<sheet name="([^"]*)"/g)].map((m) => m[1]);
+      return { found: true, exports, names, topRight: r.right > p.right - 40 && r.top < t.bottom + 10, filtersHasView: text.includes(${JSON.stringify(title)}) && text.includes('Category manager') };
+    })()`);
+    check(`${title}: Download all (Excel) at the top right gives one workbook, Filters first, then one tab per chart and table`, all.found && all.topRight && all.names?.[0] === 'Filters' && all.names.length === all.exports + 1 && all.exports > 0 && all.filtersHasView, JSON.stringify({ ...all, names: all.names?.length > 6 ? [...all.names.slice(0, 6), '…'] : all.names }));
     // Layout rules 1 and 2: title, then tiles; charts (or panels) before tables; Level 2 sections last; no story / validate on top.
     const layout = await evaluate(`(() => {
       const main = document.querySelector('#section-title').closest('main') ?? document.body;

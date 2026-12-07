@@ -1,8 +1,10 @@
 /**
- * Minimal .xlsx writer (Office Open XML, one sheet, stored zip). No dependencies, no eval.
+ * Minimal .xlsx writer (Office Open XML, one or more sheets, stored zip). No dependencies, no eval.
  * Displayed strings such as "$1,234", "38.6 %", "−0.3 pts" or "1,240 lb" are turned back into
  * numbers with a matching Excel number format, so downloaded values can be used in formulas.
  */
+
+import { AS_OF_DAY, formatDay } from '../data/calendar';
 
 export type XCell = string | number | null;
 
@@ -81,7 +83,7 @@ export function sheetXml(sheet: XSheet): string {
     row(cellXml(`A${r}`, { v: sheet.subtitle, s: S.note }));
     r++;
   }
-  row(cellXml(`A${r}`, { v: 'Simulated data for prototype demonstration · as of 10/18/2026 (FY2026 W43)', s: S.note }));
+  row(cellXml(`A${r}`, { v: `Illustrative data only (simulated for prototype demonstration) · as of ${formatDay(AS_OF_DAY)}`, s: S.note }));
   r += 2;
   const headRow = r;
   row(sheet.head.map((h, i) => cellXml(`${colName(i)}${r}`, { v: h, s: S.head })).join(''));
@@ -102,12 +104,40 @@ export function sheetXml(sheet: XSheet): string {
 
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="5"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0"/><numFmt numFmtId="165" formatCode="&quot;$&quot;#,##0.00"/><numFmt numFmtId="166" formatCode="0.0%"/><numFmt numFmtId="167" formatCode="+0.0&quot; pts&quot;;-0.0&quot; pts&quot;;0.0&quot; pts&quot;"/><numFmt numFmtId="168" formatCode="#,##0.0#"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF797873"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1F0EA"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFA2A19C"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="167" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 
-function workbookFiles(sheet: XSheet, sheetName: string): [string, string][] {
-  const name = esc(sheetName.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || 'Data');
+/**
+ * Excel sheet names: at most 31 characters, none of \ / ? * [ ] :, never empty, unique in the workbook (case-insensitive;
+ * a repeated name gets " (2)", " (3)"…, shortened to fit).
+ */
+export function sheetNames(titles: string[]): string[] {
+  const used = new Set<string>();
+  return titles.map((t) => {
+    const base = t.replace(/[\\/?*[\]:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Data';
+    let name = base;
+    for (let k = 2; used.has(name.toLowerCase()); k++) {
+      const suffix = ` (${k})`;
+      name = `${base.slice(0, 31 - suffix.length).trimEnd()}${suffix}`;
+    }
+    used.add(name.toLowerCase());
+    return name;
+  });
+}
+
+export interface NamedSheet {
+  sheet: XSheet;
+  /** Tab name in Excel; made valid and unique by sheetNames. */
+  name: string;
+}
+
+function workbookFiles(sheets: NamedSheet[]): [string, string][] {
+  const names = sheetNames(sheets.map((x) => x.name));
+  const n = sheets.length;
+  const overrides = sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+  const sheetTags = names.map((name, i) => `<sheet name="${esc(name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('');
+  const rels = names.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('');
   return [
     [
       '[Content_Types].xml',
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${overrides}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
     ],
     [
       '_rels/.rels',
@@ -115,14 +145,14 @@ function workbookFiles(sheet: XSheet, sheetName: string): [string, string][] {
     ],
     [
       'xl/workbook.xml',
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${name}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheetTags}</sheets></workbook>`,
     ],
     [
       'xl/_rels/workbook.xml.rels',
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels}<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     ],
     ['xl/styles.xml', STYLES],
-    ['xl/worksheets/sheet1.xml', sheetXml(sheet)],
+    ...sheets.map((x, i): [string, string] => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(x.sheet)]),
   ];
 }
 
@@ -194,13 +224,24 @@ export function zipStore(files: [string, string][]): Uint8Array {
 }
 
 export function buildXlsx(sheet: XSheet, sheetName = sheet.title): Uint8Array {
-  return zipStore(workbookFiles(sheet, sheetName));
+  return buildWorkbook([{ sheet, name: sheetName }]);
+}
+
+/** A workbook with one tab per sheet, in the order given (at least one sheet). */
+export function buildWorkbook(sheets: NamedSheet[]): Uint8Array {
+  if (sheets.length === 0) throw new Error('A workbook needs at least one sheet');
+  return zipStore(workbookFiles(sheets));
 }
 
 /** Builds the workbook and triggers a browser download. */
 export function downloadXlsx(sheet: XSheet, fileBase: string): void {
+  downloadWorkbook([{ sheet, name: sheet.title }], fileBase);
+}
+
+/** Builds a workbook with several tabs and triggers a browser download. */
+export function downloadWorkbook(sheets: NamedSheet[], fileBase: string): void {
   try {
-    const bytes = buildXlsx(sheet);
+    const bytes = buildWorkbook(sheets);
     const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

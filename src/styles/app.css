@@ -2572,3 +2572,28 @@ b.pos {
   border-style: dashed;
   color: var(--n5);
 }
+
+/* HB5: "Download all (Excel)" at the top right of each view, beside the view heading. */
+#tab-panel {
+  position: relative;
+}
+.view-actions {
+  position: absolute;
+  top: 30px;
+  right: 0;
+  z-index: 2;
+}
+#tab-panel .section-head {
+  padding-right: 220px;
+}
+@media (max-width: 900px) {
+  .view-actions {
+    position: static;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+  }
+  #tab-panel .section-head {
+    padding-right: 0;
+  }
+}
