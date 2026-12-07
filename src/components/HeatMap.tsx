@@ -1,4 +1,6 @@
-import { heatColor, MONTHS, type HeatMap as HeatData } from '../lib/heatmap';
+import { pct } from '../lib/format';
+import { heatColor, MONTHS, priceText, type HeatMap as HeatData } from '../lib/heatmap';
+
 import { HoverCard } from './HoverCard';
 
 /**
@@ -12,6 +14,7 @@ export function HeatMap({
   measureLabel,
   rowLabel,
   highlight,
+  note,
   width,
 }: {
   data: HeatData;
@@ -20,6 +23,8 @@ export function HeatMap({
   rowLabel: string;
   /** Row to outline (e.g. the price group the view is about). */
   highlight?: number;
+  /** Short note shown under the legend. */
+  note?: string;
   width?: number;
   height?: number;
 }) {
@@ -35,6 +40,7 @@ export function HeatMap({
           <span className="heat-swatch-empty" aria-hidden="true" /> No event
         </span>
       </div>
+      {note && <p className="heat-note">{note}</p>}
       <div className="heat-grid" role="table" aria-label={`${measureLabel} by ${rowLabel.toLowerCase()} and month`}>
         <div className="heat-row heat-head" role="row">
           <span className="heat-rowhead" role="columnheader">
@@ -58,7 +64,7 @@ export function HeatMap({
                 <span key={i} className="heat-cell-wrap" role="cell">
                   <HoverCard
                     className="heat-cell"
-                    label={`${r.label}, ${MONTHS[i]}: ${measureLabel} ${format(c.value)}, ${c.n} event${c.n === 1 ? '' : 's'}`}
+                    label={`${r.label}, ${MONTHS[i]}: ${measureLabel} ${format(c.value)}, avg retail ${priceText(c) ?? 'not comparable (each and pound items)'}, avg discount ${pct(c.avgDepth, 0)}, ${c.n} event${c.n === 1 ? '' : 's'}`}
                     content={
                       <>
                         <p className="hovercard-title">
@@ -68,12 +74,25 @@ export function HeatMap({
                           {measureLabel}: <b>{format(c.value)}</b>
                         </p>
                         <p>
+                          Avg retail: <b>{priceText(c) ?? '—'}</b>
+                          {priceText(c) === null && <span> (each and pound items are not averaged together)</span>}
+                        </p>
+                        <p>
+                          Avg discount: <b>{pct(c.avgDepth, 0)}</b>
+                        </p>
+                        <p>
                           {c.n} event{c.n === 1 ? '' : 's'}
                         </p>
                       </>
                     }
                   >
-                    <span className="heat-fill" style={{ background: heatColor(c.value, max) }} />
+                    <span className="heat-fill" style={{ background: heatColor(c.value, max) }}>
+                      {priceText(c) && (
+                        <span className="heat-price" aria-hidden="true">
+                          {priceText(c)}
+                        </span>
+                      )}
+                    </span>
                   </HoverCard>
                 </span>
               ),

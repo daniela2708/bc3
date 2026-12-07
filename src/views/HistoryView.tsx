@@ -6,7 +6,7 @@ import { HierTable } from '../components/HierTable';
 import { Term } from '../components/Term';
 import { Pending, Segmented } from '../components/ui';
 import { FUNDING_BEHIND_SCENES } from '../lib/definitions';
-import { buildHeatmap, heatHeight, MONTHS, type HeatMeasure, type HeatRows } from '../lib/heatmap';
+import { buildHeatmap, heatHeight, MONTHS, priceText, type HeatMeasure, type HeatRows } from '../lib/heatmap';
 import { fiscalOfDay } from '../data/calendar';
 import { ITEMS, pgByName, PRICE_GROUPS } from '../data/products';
 import { AD_TYPES, DEPTH_BANDS, depthBandOf, EVENTS, type PromoEvent } from '../data/promos';
@@ -17,6 +17,8 @@ import { getScope } from '../lib/selectors';
 import { VIEW_INFO } from '../lib/viewInfo';
 import { columnsOf, EmptyState, fatigueColumn, performanceRows, SettingTags, uomFirst, uomTile, ViewControls } from './common';
 
+/** Shown with the heat map (prototype review): price drives lift as much as timing. */
+const HEAT_PRICE_NOTE = 'A month can look better because of a better price, not the date. Compare months with a similar price.';
 const DEFAULT_PG = pgByName('Coca-Cola 12 pk 12 oz Cans').idx;
 // Promo hygiene columns right after the promo attributes. Discount below floor is hidden: phase 2, the floors will live
 // in Cognira (prototype review); its logic stays in fatigue.ts.
@@ -203,11 +205,11 @@ export default function HistoryView() {
             </>
           }
           tableNote={`Rows: ${heatRowLabel.toLowerCase()}, most events first (event count in brackets). Month of the event start. Sales Lift % is a ratio of totals over the events in the cell; Net Incremental GM $ is the average per event. Empty = no event.`}
-          table={{ head: [heatRowLabel, 'Events', ...MONTHS], rows: heat.rows.map((r) => [r.label, r.n, ...r.cells.map((c) => (c.n === 0 ? '' : `${heatFmt(c.value)} (${c.n})`))]) }}
+          table={{ head: [heatRowLabel, 'Events', ...MONTHS], rows: heat.rows.map((r) => [r.label, r.n, ...r.cells.map((c) => (c.n === 0 ? '' : `${heatFmt(c.value)} (${c.n}) · ${priceText(c) ?? '—'} · ${pct(c.avgDepth, 0)} off`))]) }}
           height={Math.min(420, heatHeight(heat.rows.length))}
           contentHeight={heatHeight(heat.rows.length)}
         >
-          <HeatMap data={heat} format={heatFmt} measureLabel={heatLabel} rowLabel={heatRowLabel} highlight={heatRows === 'pg' ? target : undefined} />
+          <HeatMap data={heat} format={heatFmt} measureLabel={heatLabel} rowLabel={heatRowLabel} highlight={heatRows === 'pg' ? target : undefined} note={HEAT_PRICE_NOTE} />
         </ChartCard>
       </ChartGrid>
 

@@ -573,6 +573,27 @@ async function main() {
     };
   })()`);
   check('Promo History: timing heat map after the charts and before the table, with chip, legend, labelled and empty cells', hist.order && hist.chip && hist.legend && hist.cells > 0 && /: Sales Lift % [+−-]?\d/.test(hist.cellLabel) && hist.empty, JSON.stringify(hist));
+  // PH1: average retail inside the blocks, average retail and discount in every block's tooltip, and the price note.
+  const ph1 = await evaluate(`(() => {
+    const cells = [...document.querySelectorAll('.heatmap .heat-cell:not(.is-empty)[aria-label]')];
+    const prices = [...document.querySelectorAll('.heatmap .heat-price')].map((p) => p.textContent);
+    return {
+      cells: cells.length,
+      labelled: cells.filter((c) => /, avg retail (\\$\\d+\\.\\d{2}(\\/lb)?|not comparable \\(each and pound items\\)), avg discount \\d+\\s%, \\d+ events?$/.test(c.getAttribute('aria-label'))).length,
+      prices: prices.length,
+      priceOk: prices.every((p) => /^\\$\\d+\\.\\d{2}(\\/lb)?$/.test(p)),
+      note: document.querySelector('.heatmap .heat-note')?.textContent ?? '',
+      sample: cells[0]?.getAttribute('aria-label') ?? '',
+    };
+  })()`);
+  await hoverAt(`document.querySelector('.heatmap .heat-cell:not(.is-empty)[aria-label]')`);
+  await until(`!!document.querySelector('.hovercard')`, 'heat map tooltip');
+  const ph1Tip = await evaluate(`[...document.querySelectorAll('.hovercard')].map((h) => h.textContent).join(' | ')`);
+  check(
+    'Promo History heat map: avg retail in the blocks, avg retail and avg discount in each tooltip, and the price note',
+    ph1.cells > 0 && ph1.labelled === ph1.cells && ph1.prices > 0 && ph1.priceOk && ph1.note === 'A month can look better because of a better price, not the date. Compare months with a similar price.' && /Avg retail: /.test(ph1Tip) && /Avg discount: \d+\s%/.test(ph1Tip),
+    JSON.stringify({ ...ph1, tip: ph1Tip.slice(0, 160) }),
+  );
   check('Promo History: Promos in last 52 weeks, Days since previous promo and Promo fatigue ("Definition pending · from Cognira" chip and (i)) columns; Discount below floor hidden (phase 2)', hist.fatigueCols && hist.fatigueTip, JSON.stringify(hist));
   check('Promo History: the old "Promoted often" flag is gone', !hist.oldFlag);
   const heatCard = `[...document.querySelectorAll('section.chart-card')].find((c) => c.getAttribute('aria-label') === 'Promotion timing heat map')`;

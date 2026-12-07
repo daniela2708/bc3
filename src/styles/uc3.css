@@ -523,6 +523,34 @@
 .heat-fill {
   flex: 1;
   border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+/* Average retail inside the block (PH1): small, on a light pill so it stays readable on any fill. */
+.heat-price {
+  font-size: 10px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--dark);
+  background: rgba(255, 255, 255, 0.78);
+  border-radius: 3px;
+  padding: 2px 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
+}
+.heat-note {
+  margin: 2px 0 6px;
+  font-size: 12px;
+  color: var(--n5);
+}
+@media (max-width: 1100px) {
+  /* Too narrow for a price in every block: the tooltip keeps it. */
+  .heat-price {
+    display: none;
+  }
 }
 .heat-cell:hover .heat-fill,
 .heat-cell:focus-visible .heat-fill {
