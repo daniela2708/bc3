@@ -149,7 +149,6 @@ export const METRIC_COLS: Record<string, MetricCol> = {
   gm: { key: 'gm', label: 'Promo GM $', group: 'Margin', title: MARGIN_TITLE('Definition pending (#15; also #7)'), cell: (m) => moneyCompact(m.gm), sort: (m) => m.gm },
   gmPct: { key: 'gmPct', label: 'Promo GM %', group: 'Margin', title: MARGIN_TITLE('Definition pending (#5; also #7, #15)'), cell: (m) => pct(m.gmPct), sort: (m) => m.gmPct },
   baseGm: { key: 'baseGm', label: 'Baseline GM $', group: 'Margin', title: MARGIN_TITLE('Definition pending (#4; also #7)'), defaultHidden: true, cell: (m) => moneyCompact(m.baseGm), sort: (m) => m.baseGm },
-  incGm: { key: 'incGm', label: 'Incremental GM $', group: 'Margin', title: MARGIN_TITLE(PENDING_TITLE(7)), cell: (m) => <Impact value={m.incGm} compact />, sort: (m) => m.incGm },
   netGm: { key: 'netGm', label: 'Net GM $', group: 'Margin', title: `${FUNDING_BEHIND_SCENES} ${MARGIN_TITLE(PENDING_TITLE(7))}`, cell: (m) => moneyCompact(m.netGm), sort: (m) => m.netGm },
   catIncSales: { key: 'catIncSales', label: 'Category Incremental Sales $', group: 'Category', cell: (m) => orPg(m, <Impact value={m.catIncSales} compact />), sort: (m) => m.catIncSales },
   catIncGm: { key: 'catIncGm', label: 'Category Incremental GM $', group: 'Category', title: MARGIN_TITLE(PENDING_TITLE(7)), defaultHidden: true, cell: (m) => orPg(m, <Impact value={m.catIncGm} compact />), sort: (m) => m.catIncGm },

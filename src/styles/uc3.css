@@ -751,3 +751,29 @@ td .lift-band.band-low {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/*
+ * Table headers: the subtitle wraps instead of running under the Columns / Export buttons (the export bar sits 34 px
+ * up, on the header's last line), and the Rows control keeps its width instead of being pushed out of the card.
+ */
+.table-card .table-head > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.table-card .table-head .rows-control {
+  flex: none;
+}
+.table-card .table-head .chart-sub {
+  white-space: normal;
+  overflow: visible;
+  padding-right: 240px;
+}
+@media (max-width: 700px) {
+  .table-card .table-head {
+    flex-wrap: wrap;
+  }
+  .table-card .table-head .chart-sub {
+    padding-right: 0;
+    margin-bottom: 36px;
+  }
+}

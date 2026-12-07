@@ -433,7 +433,7 @@ No encontré contraseñas, tokens ni llaves en el código. La contraseña de acc
 |---|---|---|
 | F3 | Hecho: prueba que fija que el filtro de tiempo acota los eventos | bloque 1 |
 | HB1 | Hecho: "Sales Lift and Unit Lift", "Promo GM $ and GM %" (también en Promo Run Trend) | bloque 1 |
-| HB2 | Hecho: sin tarjeta ni columna Incremental GM $ en Hot Buy y Other Promo. Sigue en Promo History, Promo Run Trend y la tabla de corridas | bloque 1 |
+| HB2 | Hecho: Incremental GM $ quitado de todo el prototipo (tarjetas, columnas y filas de corridas); solo queda Net Incremental GM $ | bloques 1 y 4 |
 | HB3 | Hecho: tooltip placeholder en la barra Cannibalization del bridge | bloque 1 |
 | HB4 | Hecho: todas las gráficas y tablas ya exportaban; el e2e lo comprueba en cada vista | bloque 1 |
 | OP1 | Hecho: columna "Promo Score · Definition pending" y nota en las tarjetas, sin cálculo | bloque 1 |
@@ -441,11 +441,11 @@ No encontré contraseñas, tokens ni llaves en el código. La contraseña de acc
 | SI2 | Hecho: sin paneles por evento ni links "Show in"; quedan las 8 tarjetas y la tabla | bloque 1 |
 | Seguridad | Hecho: sin link a SharePoint, solo el nombre del archivo | bloque 1 |
 | SI3 | Hecho: (i) con la definición del workbook en cada columna de KPI de Shopper | bloque 2 |
-| F1 | Hecho: toggle "Include price group", encendido por default, solo para la lista pegada. "Combinar items linkeados" queda como nota abierta | bloque 2 |
+| F1 | Hecho: toggle "Include price group" junto a SKU Number, encendido por default; aplica al buscador de SKU Number y a la lista pegada. "Combinar items linkeados" queda como nota abierta | bloques 2 y 4 |
 | SI1 | Hecho: dos gráficas con el valor en cada barra y el % vs. antes en durante y después | bloque 2 |
 | SC1 | Hecho: pestaña Scorecard, todos los tipos de promo, columna de CM ficticio, filas agrupables por CM | bloque 2 |
-| HB6 | Hecho: canibalización "Definition pending (#3)", sin el método de los slides de Michael Green | bloque 3 |
-| HB7 | Hecho: baseline "probablemente el de Cognira" en #4 y en el glosario | bloque 3 |
+| HB6 | Hecho: canibalización "Definition pending (#3)", sin el método de los slides de Michael Green; Category Incremental Sales también "Definition pending (#3)" porque depende de la canibalización | bloques 3 y 4 |
+| HB7 | Hecho: "Definition pending · likely Cognira" en #4 y en el glosario | bloques 3 y 4 |
 | CR1 | Hecho: umbrales en `src/lib/thresholds.ts`, chip "Definition pending · example thresholds" | bloque 3 |
 | PH4 | Hecho: chip "Definition pending · from Cognira"; la lógica actual se queda | bloque 3 |
 | PH2 | Hecho: nota abierta y línea "Definition pending" en Promo History | bloque 3 |

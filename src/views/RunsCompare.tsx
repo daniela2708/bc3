@@ -29,7 +29,6 @@ export const RUN_ROWS: RunRow[] = [
   { key: 'gmPct', label: 'Promo GM %', cell: (m) => pct(m.gmPct), pending: 5 },
   { key: 'salesLift', label: 'Sales Lift %', cell: (m) => pctChange(m.salesLift) },
   { key: 'unitLift', label: 'Unit Lift %', cell: (m) => uomPct(m.unitLift, true) },
-  { key: 'incGm', label: 'Incremental GM $', cell: (m) => moneyCompact(m.incGm), pending: 7 },
   { key: 'netIncGm', label: 'Net Incremental GM $', cell: (m) => moneyCompact(m.netIncGm), pending: 7 },
   { key: 'ly', label: 'LY Gross Sales $', cell: (m) => moneyCompact(m.ly) },
   { key: 'yoy', label: 'YoY Gross Sales $ / %', cell: (m) => (m.yoy.abs === null ? '—' : `${moneyCompact(m.yoy.abs)} · ${pctChange(m.yoy.pct)}`) },

@@ -33,6 +33,10 @@ import { SkuSearch } from './SkuSearch';
 import { StorePopover } from './StorePopover';
 import { Field, InfoTip, Segmented } from './ui';
 
+/** Tooltip of the Include price group toggle (prototype review). */
+const LINKS_TIP =
+  'On (default): a UPC, PLU or SKU typed in SKU Number, or pasted in the list, brings in every item of its price group (price association). Off: only that item or the items pasted, to choose items by hand. Combining linked items, the third option of Category Analyzer, is still open.';
+
 const RANGE_TIP = `Use mm/dd/yyyy, from 12/31/2023 to ${formatDay(AS_OF_DAY)}`;
 
 /** Date field typed as MM/DD/YYYY (validated on blur or Enter); the calendar button opens the native picker. */
@@ -264,10 +268,16 @@ export function FilterCard() {
           onPg={(pg) => update(actions.pg(pg))}
           onCodes={(c) => update(actions.codes(c))}
           pgLinks={state.pgLinks}
-          onPgLinks={(on) => update((s) => ({ ...s, pgLinks: on, sel: -1, event: -1 }))}
           disabledReason={offReason(tab, 'pg')}
         />
         <SkuSearch item={state.item} onSelect={(i) => update(actions.item(i))} disabledReason={offReason(tab, 'item')} />
+        <Field label="Price group links" disabledReason={offReason(tab, 'pg') && offReason(tab, 'item')}>
+          <label className="pg-links" title={LINKS_TIP}>
+            <input type="checkbox" checked={state.pgLinks} onChange={(e) => update((s) => ({ ...s, pgLinks: e.target.checked, sel: -1, event: -1 }))} disabled={!!(offReason(tab, 'pg') && offReason(tab, 'item'))} />
+            Include price group
+            <InfoTip text={LINKS_TIP} label="Include price group: what it does" />
+          </label>
+        </Field>
         <Select
           className="w-vb"
           label="Vendor / Brand"

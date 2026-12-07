@@ -211,8 +211,8 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     priority: "Must Have",
     definition: "Gross margin dollar impact of the promotion vs. baseline for the promoted item.",
     formula: "Promo Gross Margin $ − Baseline Gross Margin $",
-    views: ['trend', 'history'],
-    note: `${RANDOM_WEIGHT_NOTE} Not shown in Hot Buy or Other Promo Performance, which show only Net Incremental GM $ (prototype review, Nov 30).`,
+    views: [],
+    note: `${RANDOM_WEIGHT_NOTE} Not shown anywhere in the prototype: only Net Incremental GM $ (prototype review). Kept as an input of Net Incremental GM $.`,
     pending: 7,
   },
   {
@@ -232,9 +232,10 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     unit: "$",
     priority: "Must Have",
     definition: "Change in total subcategory / category sales dollars vs. baseline during the promotion, including the promoted item.",
-    formula: "Category / subcategory sales $ during promo days vs. the existing baseline, as shown in Michael Green's Hot Buy slides. Confirm.",
+    formula: "Definition pending (#3): depends on the cannibalization definition.",
     views: [...PERF, 'scorecard'],
     note: 'The prototype measures the category.',
+    pending: 3,
   },
   {
     id: "catIncGm",
@@ -253,7 +254,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     unit: "$",
     priority: "Must Have",
     definition: "Change in sales of non-promoted items in the same subcategory vs. their baseline during the promotion. Negative = cannibalization, positive = halo.",
-    formula: "Definition pending (#3): the method of Michael Green's Hot Buy slides is not to be used (prototype review). Workbook text: Existing method from Michael Green's Hot Buy slides: change in sales of non-promoted like items vs. baseline on promo days. Confirm.",
+    formula: "Definition pending (#3): the method of Michael Green's Hot Buy slides is not to be used (prototype review).",
     views: [...PERF, 'scorecard'],
     note: GROUP_NOTE,
     pending: 3,
@@ -581,7 +582,7 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
     status: 'Partly answered',
     title: 'Baseline',
     assumption:
-      'Direction: one single baseline source for the company, leaning toward Cognira, pending confirmation. Proposed defaults, adjustable by the user: 4 weeks before the promo for Hot Buys, 13 weeks for TPRs, BOGOs and price locks. Prior promo weeks inside the window are still included; whether to exclude them is pending. The Baseline Sales $ and Baseline Units rows are not in the current KPI sheet; the prototype keeps them because the lift KPIs need them. Prototype review: the baseline will probably be the Cognira baseline; Definition pending.',
+      'Direction: one single baseline source for the company, leaning toward Cognira, pending confirmation. Proposed defaults, adjustable by the user: 4 weeks before the promo for Hot Buys, 13 weeks for TPRs, BOGOs and price locks. Prior promo weeks inside the window are still included; whether to exclude them is pending. The Baseline Sales $ and Baseline Units rows are not in the current KPI sheet; the prototype keeps them because the lift KPIs need them. Prototype review: Definition pending · likely Cognira.',
   },
   {
     id: 5,
@@ -665,7 +666,7 @@ export const OPEN_QUESTIONS: OpenQuestion[] = [
     status: 'Note',
     title: 'Price group links in the pasted UPC list',
     assumption:
-      'Prototype review: a pasted UPC or PLU brings in every item of its price group (toggle "Include price group", on by default); off, only the items pasted. Category Analyzer has a third option, combining linked items: whether the dashboard needs it is open, not built. The SKU Number filter is unchanged.',
+      'Prototype review: a UPC or PLU typed in SKU Number or pasted in the list brings in every item of its price group (toggle "Include price group", on by default); off, only that item or the items pasted. Category Analyzer has a third option, combining linked items: whether the dashboard needs it is open, not built.',
   },
   {
     id: null,

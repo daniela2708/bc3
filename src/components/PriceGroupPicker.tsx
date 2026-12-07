@@ -4,17 +4,13 @@ import { ITEM_BY_CODE, ITEMS, PRICE_GROUPS, SUBS } from '../data/products';
 import { expandCodes } from '../lib/selectors';
 import { parseCodeList, PASTE_MAX_CHARS, PASTE_MAX_CODES } from '../lib/upc';
 import { Select } from './Select';
-import { Field, InfoTip } from './ui';
+import { Field } from './ui';
 
 /**
  * Price Group filter (workbook: Item Group / Price Association). Pick a price group, or paste a list of UPCs /
  * PLUs: the list filters to those items. Input is length-capped, tokenised and validated (PLU 4–5 digits,
  * UPC-A or EAN-13 with a valid check digit); nothing pasted is ever rendered as HTML.
  */
-/** Tooltip of the Include price group toggle (prototype review, Nov 30). */
-const LINKS_TIP =
-  'On (default): a pasted UPC or PLU brings in every item of its price group (price association). Off: only the items pasted, to choose items by hand. Combining linked items, the third option of Category Analyzer, is still open.';
-
 export function PriceGroupPicker({
   pg,
   codes,
@@ -24,7 +20,6 @@ export function PriceGroupPicker({
   onPg,
   onCodes,
   pgLinks,
-  onPgLinks,
   disabledReason,
 }: {
   pg: number;
@@ -36,7 +31,6 @@ export function PriceGroupPicker({
   onCodes: (items: number[]) => void;
   /** Include price group links (default on): a pasted item brings in every item of its price group. */
   pgLinks: boolean;
-  onPgLinks: (on: boolean) => void;
   disabledReason?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -74,14 +68,6 @@ export function PriceGroupPicker({
     }
   };
 
-  const linksToggle = (
-    <label className="pg-links" title={LINKS_TIP}>
-      <input type="checkbox" checked={pgLinks} onChange={(e) => onPgLinks(e.target.checked)} disabled={!!disabledReason} />
-      Include price group
-      <InfoTip text={LINKS_TIP} label="Include price group: what it does" />
-    </label>
-  );
-
   if (codes.length > 0) {
     const total = expandCodes(codes, pgLinks).length;
     return (
@@ -94,7 +80,6 @@ export function PriceGroupPicker({
             <X size={14} />
           </button>
         </span>
-        {linksToggle}
       </Field>
     );
   }
@@ -116,7 +101,6 @@ export function PriceGroupPicker({
         <ClipboardList size={13} aria-hidden="true" />
         Paste UPCs
       </button>
-      {linksToggle}
       {open && (
         <div className="popover paste-pop" role="dialog" aria-label="Paste a list of UPCs or PLUs" id={id}>
           <div className="popover-head">

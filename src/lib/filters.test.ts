@@ -191,7 +191,9 @@ describe('scope', () => {
     const sc = getScope(state({ tab: 'other', codes: [item.idx], time: { ...BASE_TIME, mode: 'all' } }));
     expect(sc.events.length).toBeGreaterThan(0);
     expect(sc.events.every((e) => EVENTS[e].pg === item.pg)).toBe(true);
-    expect(sc.itemFiltered).toBe(true);
+    // Price group links on (default): whole price groups, nothing narrowed inside them; off: only the pasted items.
+    expect(sc.itemFiltered).toBe(false);
+    expect(getScope(state({ tab: 'other', codes: [item.idx], pgLinks: false, time: { ...BASE_TIME, mode: 'all' } })).itemFiltered).toBe(true);
   });
   it('a funding filter no longer narrows the events', () => {
     const all = { time: { ...BASE_TIME, mode: 'all' as const } };
@@ -208,6 +210,18 @@ describe('scope', () => {
     expect(pg.items.filter((i) => off[i] === 1)).toEqual(pasted);
     expect(expandCodes([pg.items[0], pg.items[0]], false)).toEqual([pg.items[0]]);
     expect(expandCodes([], true)).toEqual([]);
+  });
+  it('price group links also apply to SKU Number: one UPC brings in its whole price group; off keeps that SKU only', () => {
+    const pg = PRICE_GROUPS.find((p) => p.items.length > 1)!;
+    const sku = pg.items[1];
+    const on = itemMaskOf(state({ tab: 'history', item: sku }))!;
+    expect(pg.items.every((i) => on[i] === 1)).toBe(true);
+    expect(on.reduce((a, v) => a + v, 0)).toBe(pg.items.length);
+    expect(getScope(state({ tab: 'history', item: sku })).itemFiltered).toBe(false);
+    const off = itemMaskOf(state({ tab: 'history', item: sku, pgLinks: false }))!;
+    expect(off.reduce((a, v) => a + v, 0)).toBe(1);
+    expect(off[sku]).toBe(1);
+    expect(getScope(state({ tab: 'history', item: sku, pgLinks: false })).itemFiltered).toBe(true);
   });
   it('price group links: only "pl=0" turns them off in the URL; anything else keeps the default', () => {
     expect(toQuery(state({ pgLinks: false }))).toMatch(/(^|&)pl=0(&|$)/);

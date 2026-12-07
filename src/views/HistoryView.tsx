@@ -20,7 +20,7 @@ import { columnsOf, EmptyState, fatigueColumn, performanceRows, SettingTags, uom
 const DEFAULT_PG = pgByName('Coca-Cola 12 pk 12 oz Cans').idx;
 // Promo hygiene columns right after the promo attributes. Discount below floor is hidden: phase 2, the floors will live
 // in Cognira (prototype review); its logic stays in fatigue.ts.
-const COLS = ['dates', 'type', 'depth', 'ad', 'promos52', 'daysSince', 'fatigue', 'avgRetail', 'gross', 'salesLift', 'unitLift', 'incGm', 'netIncGm'];
+const COLS = ['dates', 'type', 'depth', 'ad', 'promos52', 'daysSince', 'fatigue', 'avgRetail', 'gross', 'salesLift', 'unitLift', 'netIncGm'];
 
 export default function HistoryView() {
   const { state, update } = useFilters();
@@ -75,7 +75,7 @@ export default function HistoryView() {
   const heatLabel = heatMeasure === 'lift' ? 'Sales Lift %' : 'Avg Net Incremental GM $ per event';
   const heatRowLabel = heatRows === 'pg' ? 'Price group' : 'Category';
 
-  const name = state.item >= 0 ? ITEMS[state.item].name : target >= 0 ? PRICE_GROUPS[target].name : 'the selected items';
+  const name = state.item >= 0 && !state.pgLinks ? ITEMS[state.item].name : target >= 0 ? PRICE_GROUPS[target].name : 'the selected items';
   const best = [...byDepth].sort((a, b) => (b.m.netIncGm ?? -Infinity) - (a.m.netIncGm ?? -Infinity))[0];
 
   if (events.length === 0)
@@ -93,7 +93,6 @@ export default function HistoryView() {
     { label: 'Avg Promo Retail $', info: 'Promo Sales $ (selected sales basis) ÷ Promo Units; per lb for random-weight items.', value: moneyUnit(uomFirst(all.avgRetail)), sub: all.avgRetail.lb !== null ? 'per lb' : 'per unit' },
     { label: 'Sales Lift %', info: 'Incremental Sales $ ÷ Baseline Sales $, all events.', value: pctChange(all.salesLift), pending: 4 },
     { label: 'Unit Lift %', info: 'Incremental Units ÷ Baseline Units, all events.', ...uomTile(all.unitLift, true), pending: 4 },
-    { label: 'Incremental GM $', labelNode: <><Term id="incremental">Incremental</Term> GM $</>, info: 'Promo GM $ − Baseline GM $, before cannibalization and funding.', value: signedMoneyTile(all.incGm) },
     { label: 'Net Incremental GM $', info: `${FUNDING_BEHIND_SCENES} Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $.`, value: signedMoneyTile(all.netIncGm), pending: 7 },
   ];
 

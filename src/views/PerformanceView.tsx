@@ -25,7 +25,7 @@ import { RunsCompare } from './RunsCompare';
 
 
 // Net Incremental GM $ sits right after the Hot Buy Score: margin is shown next to the score, not inside it (#19).
-// Incremental GM $ (without vendor funding) is not shown: only Net Incremental GM $ (prototype review, Nov 30).
+// Only Net Incremental GM $ is shown in the prototype (prototype review, Nov 30); Incremental GM $ is an internal input.
 const HB_COLS = ['netIncGm', 'dates', 'gross', 'net', 'units', 'baseSales', 'baseUnits', 'incSales', 'incUnits', 'salesLift', 'unitLift', 'gm', 'gmPct', 'baseGm', 'netGm', 'catIncSales', 'catIncGm', 'cannSales', 'cannRate', 'netIncSales'];
 const HB_HIDDEN = ['dates', 'net', 'catIncGm', 'netGm', 'incSales'];
 // Same layout as Hot Buy Performance (workbook); the extra KPI columns start hidden in the column chooser.

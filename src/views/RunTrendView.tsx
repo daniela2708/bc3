@@ -51,7 +51,7 @@ export default function RunTrendView() {
   const sel = runs.includes(selRun) ? selRun : runs[runs.length - 1] ?? -1;
 
 
-  const name = pg >= 0 ? (state.item >= 0 && ITEMS[state.item].pg === pg ? ITEMS[state.item].name : PRICE_GROUPS[pg].name) : '';
+  const name = pg >= 0 ? (state.item >= 0 && !state.pgLinks && ITEMS[state.item].pg === pg ? ITEMS[state.item].name : PRICE_GROUPS[pg].name) : '';
   const first = metrics[0];
   const last = metrics[metrics.length - 1];
   const trendDown = first && last && runs.length >= 3 && (last.salesLift ?? 0) < (first.salesLift ?? 0) - 0.15;
@@ -71,7 +71,7 @@ export default function RunTrendView() {
     { label: 'Promo Units', info: `Units or pounds sold on promo days, all runs; random-weight items count pounds, as in Total Volume (UC2). ${RANDOM_WEIGHT_NOTE}`, ...unitsTile(all.units) },
     { label: 'Promo GM $ and GM %', info: `Promo GM $ (cost per #15: DC average cost minus scan-downs, DSD replacement cost); GM % on the selected sales basis, denominator pending (#5). Margin scope pending (#7). ${RANDOM_WEIGHT_NOTE}`, value: moneyTile(all.gm), sub: <>{pct(all.gmPct)} margin rate</>, pending: 15 },
     { label: 'Sales Lift and Unit Lift', info: 'Incremental ÷ Baseline, all runs (ratio of totals).', value: pctChange(all.salesLift), sub: <>Units {uomPct(all.unitLift, true)}</>, pending: 4 },
-    { label: 'Net Incremental GM $', info: `${FUNDING_BEHIND_SCENES} Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $ (the funding #7 allows). ${RANDOM_WEIGHT_NOTE}`, value: signedMoneyTile(all.netIncGm), sub: <>Incremental GM {signedMoneyTile(all.incGm)}</>, pending: 7 },
+    { label: 'Net Incremental GM $', info: `${FUNDING_BEHIND_SCENES} Incremental GM $ + Cannibalized GM $ + Vendor Promo Funding $ (the funding #7 allows). ${RANDOM_WEIGHT_NOTE}`, value: signedMoneyTile(all.netIncGm), pending: 7 },
     { label: 'YoY Gross Sales Growth', info: 'Promo-day gross sales vs. the same days last year (364 days earlier), runs with last-year history.', value: pctChange(all.yoy.pct), sub: <>LY {moneyTile(all.ly)} · {signedMoneyTile(all.yoy.abs)}</> },
   ];
 

@@ -20,7 +20,7 @@ export interface Scope {
 }
 
 /**
- * Items of a pasted UPC / PLU list. With price group links on (default), every item of each pasted item's price group
+ * Items of a pasted UPC / PLU list or of the SKU Number filter. With price group links on (default), every item of each pasted item's price group
  * is included; off, only the items pasted. Order and duplicates do not matter.
  */
 export function expandCodes(codes: number[], pgLinks: boolean): number[] {
@@ -41,12 +41,14 @@ export function itemMaskOf(s: FilterState): Uint8Array | null {
   const codes = on('pg') ? s.codes : [];
   if (dept < 0 && cat < 0 && sub < 0 && item < 0 && !vb && codes.length === 0) return null;
   const codeSet = new Set(expandCodes(codes, s.pgLinks));
+  // SKU Number follows the same toggle: one UPC / SKU brings in its whole price group (prototype review).
+  const itemSet = item >= 0 ? new Set(expandCodes([item], s.pgLinks)) : null;
   const mask = new Uint8Array(ITEMS.length);
   for (const it of ITEMS) {
     if (dept >= 0 && it.dept !== dept) continue;
     if (cat >= 0 && it.cat !== cat) continue;
     if (sub >= 0 && it.sub !== sub) continue;
-    if (item >= 0 && it.idx !== item) continue;
+    if (itemSet && !itemSet.has(it.idx)) continue;
     if (vb.startsWith('v:') && it.vendor !== Number(vb.slice(2))) continue;
     if (vb.startsWith('b:') && it.brand !== Number(vb.slice(2))) continue;
     if (codeSet.size && !codeSet.has(it.idx)) continue;
@@ -96,7 +98,8 @@ export function getScope(s: FilterState): Scope {
   const types = usesFilter(s.tab, 'promoType') && s.promoType !== 'all' && allowed.includes(s.promoType) ? [s.promoType] : allowed;
   let events = candidateEvents(s, range, mask);
   if (usesFilter(s.tab, 'event') && s.event >= 0) events = events.filter((e) => e === s.event);
-  const narrows = !!mask && ((usesFilter(s.tab, 'item') && s.item >= 0) || (usesFilter(s.tab, 'vb') && !!s.vb) || (usesFilter(s.tab, 'pg') && s.codes.length > 0));
+  // With price group links on, a SKU or pasted list selects whole price groups, so it does not narrow inside them.
+  const narrows = !!mask && ((usesFilter(s.tab, 'item') && s.item >= 0 && !s.pgLinks) || (usesFilter(s.tab, 'vb') && !!s.vb) || (usesFilter(s.tab, 'pg') && s.codes.length > 0 && !s.pgLinks));
   return {
     range,
     events,

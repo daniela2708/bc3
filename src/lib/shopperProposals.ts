@@ -33,7 +33,7 @@ export const PROPOSALS: ProposalInfo[] = [
     name: 'Event table',
     proposal: false,
     question: 'How did each promotion change its buyers’ behaviour?',
-    description: 'The period’s key figures and every event in a sortable table with its shopper metrics vs. the same buyers’ usual (the per-event panels were removed in the Nov 30 review).',
+    description: 'The period’s key figures and every event in a sortable table with its shopper metrics vs. the same buyers’ usual.',
     look: 'Which promotions moved buyers, baskets and spend above their usual?',
   },
   {

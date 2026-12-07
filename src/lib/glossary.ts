@@ -7,7 +7,6 @@ export type TermId =
   | 'priceGroup'
   | 'baseline'
   | 'lift'
-  | 'incremental'
   | 'cannibalization'
   | 'halo'
   | 'cannLevel'
@@ -40,10 +39,9 @@ export const GLOSSARY: Record<TermId, GlossaryEntry> = {
   },
   baseline: {
     term: 'Baseline',
-    text: 'What the item would have sold without the promotion: its average daily sales in the weeks before the promo, times the promo days. Proposed default: 4 weeks for Hot Buys, 13 for other promotions (#4). Definition pending (#4): probably the Cognira baseline.',
+    text: 'What the item would have sold without the promotion: its average daily sales in the weeks before the promo, times the promo days. Proposed default: 4 weeks for Hot Buys, 13 for other promotions (#4). Definition pending · likely Cognira.',
   },
   lift: { term: 'Lift', text: 'How much more the promoted item sold than its baseline, in percent.' },
-  incremental: { term: 'Incremental', text: 'Extra sales, units or margin above the baseline during the promotion.' },
   cannibalization: {
     term: 'Cannibalization',
     text: "Sales that similar items lost while the promoted item was on sale. We compare those items' sales during the promo with their baseline: a drop is cannibalization (negative). What it includes and excludes: Definition pending (#3).",
