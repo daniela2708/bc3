@@ -521,7 +521,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     definition: "Average share of a category's items on offer per day of the period.",
     formula: `Item-days of the category with any promotion (any type) in the period ÷ (items of the category × days of the period). Watch at ${Math.round(INTENSITY.watch * 100)} % or more, flag at ${Math.round(INTENSITY.flag * 100)} % or more (configurable in src/lib/fatigue.ts).`,
     views: ['shopper'],
-    note: `${INTENSITY_CHIP} (calibrated). Promo Shopper Impact, subtab A · Category summary. Every item of the category counts, whatever the product filters.`,
+    note: `${INTENSITY_CHIP} (calibrated). Promo Shopper Impact, Category summary section (folded at the end of the view). Every item of the category counts, whatever the product filters.`,
     status: `${REVIEW_STATUS} · business method`,
   },
   {

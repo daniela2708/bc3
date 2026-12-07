@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { CATS, ITEMS, PRICE_GROUPS, SUBS } from '../data/products';
 import { EVENTS } from '../data/promos';
 import { STORE_BY_ID } from '../data/stores';
-import { DEFAULT_STATE, effectiveTime, fromQuery, toQuery, type FilterState, type TabId, type TimeSel } from './filters';
+import { categorySummaryRequested, DEFAULT_STATE, effectiveTime, fromQuery, toQuery, type FilterState, type TabId, type TimeSel } from './filters';
 
 interface FilterApi {
   state: FilterState;
@@ -11,6 +11,19 @@ interface FilterApi {
 }
 
 const FilterContext = createContext<FilterApi | null>(null);
+
+/** Read at load, before the URL is rewritten from the filters: an old Promo Shopper Impact link with sp=A. */
+let categorySummaryRequest = typeof window !== 'undefined' && categorySummaryRequested(window.location.search);
+
+/** True after loading an old sp=A link until the Category summary has been opened and scrolled to. */
+export function categorySummaryPending(): boolean {
+  return categorySummaryRequest;
+}
+
+/** The Category summary handled the old link; later visits to the view start folded. */
+export function categorySummaryHandled(): void {
+  categorySummaryRequest = false;
+}
 
 function readUrl(): FilterState {
   try {

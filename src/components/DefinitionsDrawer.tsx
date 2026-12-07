@@ -4,7 +4,6 @@ import { RULE_TEXT, SCORE_METRICS, VERDICTS } from '../lib/scoring';
 import { sanitizeSearch, SEARCH_MAX, TABS } from '../lib/filters';
 import { GLOSSARY, TERM_IDS } from '../lib/glossary';
 import { OUT_OF_SCOPE_VIEWS, VIEW_INFO } from '../lib/viewInfo';
-import { PROPOSAL_CHIP, PROPOSALS } from '../lib/shopperProposals';
 
 const TAB_LABEL = Object.fromEntries(TABS.map((t) => [t.id, t.label]));
 
@@ -153,16 +152,9 @@ export function DefinitionsDrawer({ open, focusId, onClose }: { open: boolean; f
                     {v.validate}
                   </p>
                   {t.id === 'shopper' && (
-                    <ul className="defs-subtabs" aria-label="Promo Shopper Impact subtabs">
-                      {PROPOSALS.map((pr) => (
-                        <li key={pr.id} id={`view-shopper-${pr.id}`}>
-                          <b>
-                            Subtab {pr.label} · {pr.name}
-                          </b>{' '}
-                          <span className={`chip ${pr.proposal ? 'status-proposed' : 'neutral'}`}>{pr.proposal ? PROPOSAL_CHIP : 'Current view (default)'}</span> {pr.question} {pr.description} <i>What to look at: {pr.look}</i>
-                        </li>
-                      ))}
-                    </ul>
+                    <p className="defs-view-layout" id="view-shopper-layout">
+                      One view, top to bottom: key figures of the period, event detail (buyers and baskets before, during and after), all events (a click shows one in the detail) and, folded at the end, the Category summary for directors. <span className="chip neutral">Phase 2 · not MVP</span>
+                    </p>
                   )}
                 </li>
               );

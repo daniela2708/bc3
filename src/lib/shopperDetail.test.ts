@@ -3,51 +3,30 @@ import { CAT_ITEMS } from '../data/generate';
 import { PRICE_GROUPS } from '../data/products';
 import { EVENTS } from '../data/promos';
 import { INTENSITY, intensityBand } from './fatigue';
-import { DEFAULT_STATE, fromQuery, toQuery } from './filters';
+import { categorySummaryRequested, DEFAULT_STATE, fromQuery, toQuery } from './filters';
 import { categoryIntensity } from './shopperDetail';
-import { nextSubTab, parseProposal, PROPOSAL_CHIP, PROPOSALS, subTabLabel } from './shopperProposals';
 
 const hb = EVENTS.find((e) => e.type === 'HB' && e.start > 400 && e.end + 40 < 1000)!;
 
-describe('Promo Shopper Impact subtabs', () => {
-  it('three subtabs: the current view first, then proposals A and B with their "What to look at" line', () => {
-    expect(PROPOSALS.map(subTabLabel)).toEqual(['Current · Event table', 'A · Category summary', 'B · Event detail']);
-    expect(PROPOSALS.map((p) => p.proposal)).toEqual([false, true, true]);
-    expect(PROPOSALS.slice(1).map((p) => p.look)).toEqual([
-      'Which categories gain buyers, and is the lift real vs. last year?',
-      'Did this promotion increase buyers and baskets above their usual?',
-    ]);
-    expect(PROPOSAL_CHIP).toBe('Proposals for review');
-  });
-
-  it('keyboard: arrows move and wrap, Home / End jump, other keys do nothing', () => {
-    expect(nextSubTab('current', 'ArrowRight')).toBe('A');
-    expect(nextSubTab('A', 'ArrowRight')).toBe('B');
-    expect(nextSubTab('B', 'ArrowRight')).toBe('current');
-    expect(nextSubTab('current', 'ArrowLeft')).toBe('B');
-    expect(nextSubTab('B', 'ArrowUp')).toBe('A');
-    expect(nextSubTab('B', 'Home')).toBe('current');
-    expect(nextSubTab('current', 'End')).toBe('B');
-    for (const k of ['Enter', ' ', 'Tab', 'a']) expect(nextSubTab('B', k)).toBeNull();
-  });
-
-  it('sp in the URL: A and B round-trip; removed C and anything else fall back to the current view', () => {
-    expect(fromQuery('tab=shopper', EVENTS.length).sp).toBe('current');
-    for (const sp of ['A', 'B'] as const) {
+describe('Promo Shopper Impact: old links with sp (subtabs removed Dec 7)', () => {
+  it('sp is no longer part of the filters: old links read without error and the app never writes it back', () => {
+    for (const sp of ['A', 'B', 'current', 'C', '%3Cscript%3E', '']) {
       const s = fromQuery(`tab=shopper&sp=${sp}`, EVENTS.length);
-      expect(s.sp).toBe(sp);
-      // Reload: the URL the app writes reads back to the same subtab.
-      expect(fromQuery(toQuery(s), EVENTS.length).sp).toBe(sp);
+      expect(s.tab).toBe('shopper');
+      expect('sp' in s).toBe(false);
+      expect(toQuery(s)).not.toMatch(/(^|&)sp=/);
     }
-    expect(fromQuery('tab=shopper&sp=current', EVENTS.length).sp).toBe('current');
     expect(toQuery({ ...DEFAULT_STATE, tab: 'shopper' })).not.toMatch(/(^|&)sp=/);
-    for (const bad of ['C', 'D', 'a', 'b', 'AB', '', '%3Cscript%3E', 'B%00', ' B', 'Current']) expect(fromQuery(`tab=shopper&sp=${bad}`, EVENTS.length).sp).toBe('current');
-    expect(parseProposal('B')).toBe('B');
-    expect(parseProposal('c')).toBe('current');
+  });
+
+  it('only sp=A on the Shopper Impact tab asks to open the Category summary', () => {
+    expect(categorySummaryRequested('?tab=shopper&sp=A')).toBe(true);
+    expect(categorySummaryRequested('tab=shopper&sp=A')).toBe(true);
+    for (const q of ['?tab=shopper&sp=B', '?tab=shopper', '?tab=hotbuy&sp=A', '?sp=A', '?tab=shopper&sp=a', '?tab=shopper&sp=A%00']) expect(categorySummaryRequested(q), q).toBe(false);
   });
 });
 
-describe('Promo Shopper Impact proposal metrics', () => {
+describe('Promo Shopper Impact category metrics', () => {
   it('promo intensity per category = item-days on offer ÷ (items × days); overlapping promos count a day once', () => {
     const cat = PRICE_GROUPS[hb.pg].cat;
     const items = CAT_ITEMS[cat];

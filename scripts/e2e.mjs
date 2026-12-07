@@ -161,7 +161,7 @@ async function main() {
     await send('Page.navigate', { url: `${base}/?tab=${tab}` });
     await until(`document.querySelector('#section-title')?.textContent.includes(${JSON.stringify(title)})`, `${title} heading`, 30000);
     await sleep(400);
-    const info = await evaluate(`({ tiles: document.querySelectorAll('.kpi-tile').length, error: !!document.querySelector('.app-error'), pending: document.querySelectorAll('.pending-chip').length, rows: document.querySelectorAll('table.hier tbody tr').length, charts: document.querySelectorAll('.recharts-surface').length })`);
+    const info = await evaluate(`({ tiles: document.querySelector('#tab-panel .kf-card')?.querySelectorAll('.kpi-tile').length ?? 0, error: !!document.querySelector('.app-error'), pending: document.querySelectorAll('.pending-chip').length, rows: document.querySelectorAll('table.hier tbody tr').length, charts: document.querySelectorAll('.recharts-surface').length })`);
     const termCounts = await evaluate(`(() => { const c = {}; for (const t of document.querySelectorAll('#tab-panel .term, .calc-settings .term')) c[t.dataset.term] = (c[t.dataset.term] ?? 0) + 1; return c; })()`);
     check(`${title}: each glossary term is underlined at most once`, Object.values(termCounts).every((n) => n === 1), JSON.stringify(termCounts));
     const inlineDefs = await evaluate(`[...document.querySelectorAll('#tab-panel button.btn-link')].map((b) => b.textContent.trim()).filter((t) => /Definitions|definition|Criteria and weights|Thresholds|more/.test(t))`);
@@ -196,18 +196,19 @@ async function main() {
       if (!blob) return { found: true, exports, blob: false };
       const text = new TextDecoder().decode(await blob.arrayBuffer());
       const names = [...text.matchAll(/<sheet name="([^"]*)"/g)].map((m) => m[1]);
-      const tiles = document.querySelectorAll('#tab-panel .kpi-tile').length;
+      const tiles = document.querySelector('#tab-panel .kf-card')?.querySelectorAll('.kpi-tile').length ?? 0;
+      const tileRows = document.querySelectorAll('#tab-panel .kf-card').length;
       // Key figures tab: one row per tile, the Value column (B) numeric or empty, never formatted text.
       const kfXml = text.split('<worksheet').slice(1)[1] ?? '';
       const head = Number(/ySplit="(\\d+)"/.exec(kfXml)?.[1] ?? 0);
       const kfRows = [...kfXml.matchAll(/<row r="(\\d+)">(.*?)<\\/row>/g)].filter((m) => Number(m[1]) > head);
       const kfB = kfRows.map((m) => /<c r="B\\d+"[^>]*?(\\/>|>(.*?)<\\/c>)/.exec(m[2])?.[2] ?? '');
       const kf = { tiles, rows: kfRows.length, numeric: kfB.filter((c) => /^<v>/.test(c)).length, text: kfB.filter((c) => c.includes('inlineStr') || c.includes('<is>')).length, head: /<t[^>]*>KPI<\\/t>.*Value.*Secondary value.*Unit/.test(kfXml) };
-      return { found: true, exports, names, kf, topRight: r.right > p.right - 40 && r.top < t.bottom + 10, filtersHasView: text.includes(${JSON.stringify(title)}) && text.includes('Category manager') };
+      return { found: true, exports, names, kf, tileRows, topRight: r.right > p.right - 40 && r.top < t.bottom + 10, filtersHasView: text.includes(${JSON.stringify(title)}) && text.includes('Category manager') };
     })()`);
     const withKf = all.kf?.tiles > 0;
     const kfOk = withKf ? all.names?.[1] === 'Key figures' && all.kf.head && all.kf.rows === all.kf.tiles && all.kf.numeric >= all.kf.tiles - 1 && all.kf.text === 0 : !all.names?.includes('Key figures');
-    check(`${title}: Download all (Excel) at the top right gives one workbook, Filters first, ${withKf ? 'Key figures second (one row per tile, numeric values), ' : 'no Key figures tab (no tiles), '}then one tab per chart and table`, all.found && all.topRight && all.names?.[0] === 'Filters' && all.names.length === all.exports + 1 + (withKf ? 1 : 0) && all.exports > 0 && all.filtersHasView && kfOk, JSON.stringify({ ...all, names: all.names?.length > 6 ? [...all.names.slice(0, 6), '…'] : all.names }));
+    check(`${title}: Download all (Excel) at the top right gives one workbook, Filters first, ${withKf ? 'Key figures second (one row per tile, numeric values), ' : 'no Key figures tab (no tiles), '}then one tab per chart and table`, all.found && all.topRight && all.names?.[0] === 'Filters' && all.names.length === all.exports + 1 + (all.tileRows ?? 0) && all.exports > 0 && all.filtersHasView && kfOk, JSON.stringify({ ...all, names: all.names?.length > 6 ? [...all.names.slice(0, 6), '…'] : all.names }));
     // Layout rules 1 and 2: title, then tiles; charts (or panels) before tables; Level 2 sections last; no story / validate on top.
     const layout = await evaluate(`(() => {
       const main = document.querySelector('#section-title').closest('main') ?? document.body;
@@ -231,10 +232,10 @@ async function main() {
   }
 
   // 2b. Dummy data (prototype review, Dec 7): with the default filters no table or chart is empty or nearly empty, in
-  // every view and every Promo Shopper Impact subtab. Each block's data is read from the Download all workbook (one
+  // every view (Promo Shopper Impact also with its Category summary open). Each block's data is read from the Download all workbook (one
   // tab per chart and table, the same rows as its Excel button); charts must also draw marks.
   const MIN_ROWS = 2;
-  for (const [tab, title, sp] of [...TABS, ['shopper', 'Promo Shopper Impact · A', 'A'], ['shopper', 'Promo Shopper Impact · B', 'B']]) {
+  for (const [tab, title, sp] of [...TABS, ['shopper', 'Promo Shopper Impact · Category summary open', 'A']]) {
     await send('Page.navigate', { url: `${base}/?tab=${tab}${sp ? `&sp=${sp}` : ''}` });
     await until(`document.querySelector('#section-title') && !document.querySelector('.empty-card:not([role=status])') && document.querySelectorAll('#tab-panel .chart-card, #tab-panel .table-card').length > 0`, `${title} blocks`, 30000);
     await sleep(600);
@@ -244,7 +245,7 @@ async function main() {
       for (const el of panel.querySelectorAll('.empty-card, p.empty, table td.empty')) problems.push('empty message: ' + el.textContent.trim().slice(0, 70));
       for (const c of panel.querySelectorAll('.chart-card')) {
         const svg = c.querySelector('.recharts-surface');
-        if (!svg) continue;
+        if (!svg || c.closest('details:not([open])')) continue;
         const marks = c.querySelectorAll('.recharts-bar-rectangle, .recharts-line-curve, .recharts-area-area, .recharts-sector, .recharts-scatter-symbol').length;
         if (marks === 0) problems.push('chart draws nothing: ' + (c.querySelector('.chart-title')?.textContent.trim().slice(0, 60) ?? '?'));
       }
@@ -268,7 +269,7 @@ async function main() {
     check(`${title}: with the default filters no table or chart is empty or nearly empty (${MIN_ROWS}+ rows each)`, blocks.problems.length === 0 && blocks.rows.length > 1, blocks.problems.length ? blocks.problems.join(' | ') : blocks.rows.slice(1).map(([n, r]) => `${n} ${r}`).join(' · '));
   }
 
-  // 2c. Layout at 1440 px and 1280 px (prototype review, Dec 7): in every view and Promo Shopper Impact subtab, no chart
+  // 2c. Layout at 1440 px and 1280 px (prototype review, Dec 7): in every view (Promo Shopper Impact also with its Category summary open), no chart
   // or table title takes more than 2 lines, and nothing in a block header, the view heading or the Calculation settings
   // bar overlaps anything else (text compared by its line boxes, controls by their boxes).
   const LAYOUT_PROBE = `(() => {
@@ -320,7 +321,7 @@ async function main() {
   })()`;
   for (const width of [1440, 1280]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: false });
-    for (const [tab, title, sp] of [...TABS, ['shopper', 'Promo Shopper Impact · A', 'A'], ['shopper', 'Promo Shopper Impact · B', 'B']]) {
+    for (const [tab, title, sp] of [...TABS, ['shopper', 'Promo Shopper Impact · Category summary open', 'A']]) {
       await send('Page.navigate', { url: `${base}/?tab=${tab}${sp ? `&sp=${sp}` : ''}` });
       await until(`document.querySelector('#section-title') && document.querySelectorAll('#tab-panel .chart-card, #tab-panel .table-card').length > 0`, `${title} blocks at ${width}`, 30000);
       await sleep(700);
@@ -436,8 +437,8 @@ async function main() {
   await until(`!!document.querySelector('.setting-tags')`, 'Shopper tags');
   const shopTags = await evaluate(tagsOf);
   check(
-    'Promo Shopper Impact: only the baseline tag, highlighted when changed from the default',
-    Object.values(shopTags).flat().every((t) => t === 'baseline*=Baseline 8 wk (default by promo type)') && Object.keys(shopTags).sort().join() === 'table,tiles',
+    'Promo Shopper Impact: only the baseline tag (tiles, event detail and category charts, tables), highlighted when changed from the default',
+    Object.values(shopTags).flat().every((t) => t === 'baseline*=Baseline 8 wk (default by promo type)') && Object.keys(shopTags).sort().join() === 'panels,table,tiles',
     JSON.stringify(shopTags),
   );
   await send('Page.navigate', { url: `${base}/?tab=hotbuy` });
@@ -796,35 +797,6 @@ async function main() {
     JSON.stringify(trend),
   );
 
-  // Shopper Impact: current plus proposals A and B at the top; the active one is in the URL (sp).
-  await send('Page.navigate', { url: `${base}/?tab=shopper` });
-  await until(`!!document.querySelector('[role=tablist][aria-label="Promo Shopper Impact layouts"]')`, 'Shopper Impact subtabs');
-  const subOf = `(() => {
-    const tabs = [...document.querySelectorAll('[role=tablist][aria-label="Promo Shopper Impact layouts"] [role=tab]')];
-    const active = tabs.find((t) => t.getAttribute('aria-selected') === 'true');
-    const panel = document.querySelector('.subtab-panel[role=tabpanel]');
-    const cards = [...document.querySelectorAll('#tab-panel section.chart-card')].map((c) => c.getAttribute('aria-label'));
-    return {
-      tabs: tabs.map((t) => t.textContent).join('|'),
-      selected: tabs.map((t) => t.getAttribute('aria-selected')).join(','),
-      tabindex: tabs.map((t) => t.tabIndex).join(','),
-      active: active?.textContent ?? '',
-      focused: document.activeElement?.getAttribute('role') === 'tab' ? document.activeElement.textContent : '',
-      panelOk: !!panel && panel.id === active?.getAttribute('aria-controls') && panel.getAttribute('aria-labelledby') === active?.id,
-      chip: document.querySelector('.subtabs-aside .proposal-chip')?.textContent ?? '',
-      desc: document.querySelector('.subtab-desc')?.textContent ?? '',
-      look: document.querySelector('.subtab-look')?.textContent ?? '',
-      url: location.search,
-      oldBar: !!document.querySelector('.proposal-bar') || !!document.querySelector('[aria-label="Layout proposal"]'),
-      approval: document.body.textContent.includes('Aggregates only. Individual-level detail requires approval (#16).'),
-      cards,
-      tiles: [...document.querySelectorAll('.kpi-tile .kpi-label')].map((l) => l.textContent),
-      cur: document.querySelectorAll('.shopper-panel').length === 0 && !/Show in /.test(document.querySelector('#tab-panel').textContent) && !!document.querySelector('.table-card[aria-label="All events"]') && !document.querySelector('.panel-controls'),
-      divider: !!document.querySelector('.subtabs .subtab-divider + [role=tab]#shopper-tab-A'),
-      a: !!document.querySelector('.table-card[aria-label="Category summary"]') && cards.includes('Promo buyer lift by category') && cards.includes('Promo intensity by category'),
-      b: !!document.querySelector('.panel-controls .event-picker') && cards.length === 2 && cards.includes('Promo buyers before, during and after') && cards.includes('Baskets with the item before, during and after') && !!document.querySelector('.table-card[aria-label="All events"]'),
-    };
-  })()`;
   // Whole page: the viewport grows to the page height, so the sticky header and the tab bar stay in place.
   const shootPage = async (file) => {
     if (!process.env.SCREENSHOTS) return;
@@ -836,71 +808,87 @@ async function main() {
     writeFileSync(join(process.env.SCREENSHOTS, file), Buffer.from(shot.result.data, 'base64'));
     await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   };
-  const subKey = async (k, code, vk) => {
-    await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: k, code, windowsVirtualKeyCode: vk });
-    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
-    await sleep(400);
-    return evaluate(subOf);
-  };
-  const s0 = await evaluate(subOf);
-  check(
-    'Shopper Impact: subtabs "Current · Event table | A · Category summary | B · Event detail" (tablist), Current by default, separator before the proposals, "A–B · Proposals for review" chip, description and "What to look at"',
-    s0.tabs === 'Current · Event table|A · Category summary|B · Event detail' && s0.selected === 'true,false,false' && s0.tabindex === '0,-1,-1' && s0.panelOk && s0.divider && s0.chip === 'A–B · Proposals for review' && s0.look === 'What to look at: Which promotions moved buyers, baskets and spend above their usual?' && s0.desc.length > 20 && !s0.oldBar,
-    JSON.stringify({ ...s0, cards: undefined }),
-  );
-  check('Shopper Impact Current: 8 tiles and the All events table, no per-event panels or "Show in" links (Nov 30), and the #16 line', s0.cur && !s0.a && !s0.b && s0.approval && s0.tiles.length === 8 && s0.tiles[0].startsWith('Promo Buyer Count'), JSON.stringify(s0.tiles));
-  await shootPage('shopper-current-event-table.png');
-  // Keyboard: focus the active subtab, ArrowRight → A (focus follows, sp=A), End → B, Home → Current, ArrowLeft wraps to B.
-  await evaluate(`document.querySelector('[role=tab][aria-selected=true]').focus(), 1`);
-  const kb = await subKey('ArrowRight', 'ArrowRight', 39);
-  check('Shopper Impact: ArrowRight selects A, moves the focus, swaps the panel and writes sp=A to the URL', kb.active === 'A · Category summary' && kb.focused === 'A · Category summary' && kb.selected === 'false,true,false' && kb.tabindex === '-1,0,-1' && kb.panelOk && kb.a && !kb.cur && /(^|[?&])sp=A(&|$)/.test(kb.url), JSON.stringify({ ...kb, cards: undefined }));
-  const kEnd = await subKey('End', 'End', 35);
-  const kHome = await subKey('Home', 'Home', 36);
-  const kLeft = await subKey('ArrowLeft', 'ArrowLeft', 37);
-  check('Shopper Impact: End → B, Home → Current (no sp in the URL), ArrowLeft from Current wraps to B', kEnd.active === 'B · Event detail' && kEnd.b && kHome.active === 'Current · Event table' && kHome.cur && !/(^|[?&])sp=/.test(kHome.url) && kLeft.active === 'B · Event detail' && kLeft.focused === 'B · Event detail', [kEnd.active, kHome.active, kHome.url, kLeft.active].join(' | '));
-  // A by URL.
-  await send('Page.navigate', { url: `${base}/?tab=shopper&sp=A` });
-  await until(`!!document.querySelector('.table-card[aria-label="Category summary"]')`, 'Category summary panel');
-  await sleep(300);
-  const sa = await evaluate(subOf);
-  check(
-    'Shopper Impact A: 4 tiles (events, buyers, basket, new-to-category), buyer lift and promo intensity charts, category table, #16 line',
-    sa.active === 'A · Category summary' && sa.a && !sa.b && sa.approval && sa.tiles.length === 4 && sa.tiles[0].startsWith('Promo events') && sa.look === 'What to look at: Which categories gain buyers, and is the lift real vs. last year?',
-    JSON.stringify({ tiles: sa.tiles, cards: sa.cards }),
-  );
-  const intensity = await evaluate(`(() => { const c = [...document.querySelectorAll('section.chart-card')].find((x) => x.getAttribute('aria-label') === 'Promo intensity by category'); return { chip: c.querySelector('.chart-title-chip')?.textContent ?? '', refs: [...c.querySelectorAll('.recharts-reference-line text')].map((t) => t.textContent.replace(/\\u202f/g, ' ')), term: !!c.querySelector('.term'), heights: [...document.querySelectorAll('#tab-panel .chart-grid .chart-card')].map((x) => Math.round(x.getBoundingClientRect().height)) }; })()`);
-  check('Shopper Impact A: promo intensity with watch 15 % and flag 25 % lines and the Promo Hygiene Review chip; both cards of the row have the same height', intensity.chip === 'Thresholds from the Promo Hygiene Review' && intensity.refs.includes('Watch 15 %') && intensity.refs.includes('Flag 25 %') && intensity.term && intensity.heights.length === 2 && intensity.heights[0] === intensity.heights[1], JSON.stringify(intensity));
-  await shootPage('shopper-a-category-summary.png');
-  // B by URL; reload keeps it; an invalid sp falls back to the current view.
-  await send('Page.navigate', { url: `${base}/?tab=shopper&sp=B` });
-  await until(`!!document.querySelector('.panel-controls .event-picker')`, 'Event detail panel');
-  await send('Page.reload', {});
-  await until(`!!document.querySelector('.panel-controls .event-picker')`, 'Event detail panel after reload');
-  const sb = await evaluate(subOf);
-  const bDetail = await evaluate(`(() => {
-    const chips = [...document.querySelectorAll('#tab-panel .new-metric-chip')].length;
-    const rows = [...document.querySelectorAll('#tab-panel .chart-grid')].map((g) => [...g.querySelectorAll(':scope > .chart-card')].map((c) => Math.round(c.getBoundingClientRect().height)));
-    const card = (t) => [...document.querySelectorAll('section.chart-card')].find((c) => c.getAttribute('aria-label') === t);
+  // Shopper Impact, one view (prototype review, Dec 7): heading with #16 and "Phase 2 · not MVP", Calculation settings,
+  // period key figures, event detail (picker, 4 tiles, two before/during/after charts), All events (a row click picks the
+  // event) and, last, the Category summary folded. Old links: sp=A opens and scrolls to the Category summary, sp=B and
+  // anything else open the view without error.
+  await send('Page.navigate', { url: `${base}/?tab=shopper` });
+  await until(`!!document.querySelector('#shopper-event-detail .event-picker') && !!document.querySelector('details.category-summary')`, 'Shopper Impact single view');
+  await sleep(400);
+  const shopperOrder = `(() => {
+    const panel = document.querySelector('#tab-panel');
+    const marks = [
+      ['heading', panel.querySelector('.section-head')],
+      ['settings', panel.querySelector('.calc-settings')],
+      ['period', panel.querySelector('.kf-card')],
+      ['detail', panel.querySelector('#shopper-event-detail')],
+      ['detail tiles', panel.querySelectorAll('.kf-card')[1]],
+      ['detail charts', [...panel.querySelectorAll('section.chart-card')].find((c) => c.getAttribute('aria-label') === 'Promo buyers before, during and after')],
+      ['events table', panel.querySelector('.table-card[aria-label="All events"]')],
+      ['category summary', panel.querySelector('details.category-summary')],
+    ];
+    const missing = marks.filter(([, el]) => !el).map(([n]) => n);
+    const inOrder = !missing.length && marks.every(([, el], i) => i === 0 || (marks[i - 1][1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const tiles = (i) => [...(panel.querySelectorAll('.kf-card')[i]?.querySelectorAll('.kpi-tile .kpi-label > span:first-child') ?? [])].map((t) => t.textContent.trim());
+    const card = (t) => [...panel.querySelectorAll('section.chart-card')].find((c) => c.getAttribute('aria-label') === t);
     const labels = (t) => [...(card(t)?.querySelectorAll('.recharts-label-list text') ?? [])].map((x) => x.textContent);
-    return { rows, chips, shades: card('Promo buyers before, during and after')?.querySelectorAll('.recharts-reference-area').length ?? 0, buyerLabels: labels('Promo buyers before, during and after'), basketLabels: labels('Baskets with the item before, during and after') };
-  })()`);
+    const grid = card('Promo buyers before, during and after')?.parentElement;
+    const details = panel.querySelector('details.category-summary');
+    const text = panel.textContent;
+    return {
+      missing, inOrder,
+      chips: [...panel.querySelectorAll('.section-head .title-badge .chip')].map((c) => c.textContent.trim()),
+      // Same classes as Post-Promo Trend's "Level 2 · not MVP" chip.
+      phase2Style: panel.querySelector('.section-head .title-badge .chip:last-child')?.className === 'chip neutral pending-chip',
+      bar: [...panel.querySelectorAll('.calc-settings [role=group]')].map((g) => g.getAttribute('aria-label')),
+      period: tiles(0), detailTiles: tiles(1),
+      sideBySide: grid ? grid.querySelectorAll(':scope > .chart-card').length === 2 : false,
+      buyerLabels: labels('Promo buyers before, during and after'), basketLabels: labels('Baskets with the item before, during and after'),
+      sort: [...panel.querySelectorAll('.table-card[aria-label="All events"] thead th')].map((th) => (th.getAttribute('aria-sort') ?? 'none') !== 'none' ? th.textContent.trim() + ':' + th.getAttribute('aria-sort') : '').filter(Boolean),
+      colTips: panel.querySelectorAll('.table-card[aria-label="All events"] thead .tip').length,
+      open: details?.open ?? null,
+      note: details?.querySelector('.secondary-note')?.textContent ?? '',
+      aggregates: (text.match(/Aggregates only/g) ?? []).length,
+      approval: (text.match(/Individual-level detail requires approval \\(#16\\)/g) ?? []).length,
+      gone: !panel.querySelector('[role=tablist]') && !/Proposals for review|Proposal for review|What to look at/.test(text),
+      url: location.search,
+    };
+  })()`;
+  const sv = await evaluate(shopperOrder);
   check(
-    'Shopper Impact B (sp=B kept after reload): Event dropdown, 4 defined KPI tiles, two before/during/after charts (promo buyers, baskets) with shaded windows, the value on each bar and the % vs. before on During and After, no new-metric visuals, and the events table',
-    sb.active === 'B · Event detail' && sb.b && sb.tiles.length === 4 && bDetail.rows.map((r) => r.length).join() === '2' && [bDetail.buyerLabels, bDetail.basketLabels].every((l) => l.length === 3 && !/vs\. before/.test(l[0]) && /vs\. before/.test(l[1]) && (/vs\. before/.test(l[2]) || l[2] === '—')) && sb.look === 'What to look at: Did this promotion increase buyers and baskets above their usual?' && sb.approval && bDetail.chips === 0 && bDetail.shades === 3,
-    JSON.stringify({ ...bDetail, tiles: sb.tiles }),
+    'Shopper Impact: one view in this order: heading (#16, Phase 2 · not MVP), Calculation settings, 8 period tiles, event detail (picker, 4 tiles, two before/during/after charts side by side), All events, Category summary folded; no subtabs or proposal texts',
+    sv.inOrder && sv.chips.join('|') === 'Definition pending #16|Phase 2 · not MVP' && sv.phase2Style && sv.bar.some((b) => (b ?? '').startsWith('Baseline')) &&
+      sv.period.length === 8 && JSON.stringify(sv.detailTiles) === JSON.stringify(['Promo Buyer Count', 'Basket lift %', 'Avg Basket Size $', 'New-to-Category Buyers %']) &&
+      sv.sideBySide && [sv.buyerLabels, sv.basketLabels].every((l) => l.length === 3 && !/vs\. before/.test(l[0]) && /vs\. before/.test(l[1]) && (/vs\. before/.test(l[2]) || l[2] === '—')) &&
+      sv.open === false && sv.note === 'For directors and above: which categories gain buyers, and is the lift real vs. last year?' && sv.aggregates === 2 && sv.approval === 1 && sv.gone && !/sp=/.test(sv.url),
+    JSON.stringify(sv),
   );
-  await shootPage('shopper-b-event-detail.png');
-  // A table row click picks the event.
-  const pickerValue = `(() => { const p = document.querySelector('.panel-controls .event-picker'); const i = p.querySelector('input'); if (i) return i.value; const sel = p.querySelector('select'); return sel ? sel.options[sel.selectedIndex].text : ''; })()`;
+  check('Shopper Impact: All events sorts by Promo Buyer Spend Change % ascending by default (lowest first) and keeps the (i) definitions on its columns', sv.sort.length === 1 && /^Spend Change %.*:ascending$/.test(sv.sort[0]) && sv.colTips >= 9, JSON.stringify({ sort: sv.sort, colTips: sv.colTips }));
+  await shootPage('shopper.png');
+  // A table row click picks the event of the detail.
+  const pickerValue = `(() => { const p = document.querySelector('#shopper-event-detail .event-picker'); const i = p.querySelector('input'); if (i) return i.value; const sel = p.querySelector('select'); return sel ? sel.options[sel.selectedIndex].text : p.textContent.trim(); })()`;
   const before = await evaluate(pickerValue);
   await evaluate(`(() => { const rows = [...document.querySelectorAll('.table-card[aria-label="All events"] tbody tr:not(.total-row)')]; rows.find((r) => r.getAttribute('aria-selected') === 'false')?.click(); return 1; })()`);
   await sleep(400);
   const after = await evaluate(pickerValue);
-  check('Shopper Impact B: clicking a row of the events table changes the event', before !== after && /(^|[?&])sel=\d+/.test(await evaluate('location.search')), `${before} → ${after}`);
-  await send('Page.navigate', { url: `${base}/?tab=shopper&sp=C` });
-  await until(`!!document.querySelector('[role=tablist][aria-label="Promo Shopper Impact layouts"]')`, 'subtabs with the removed sp=C');
-  const sz = await evaluate(subOf);
-  check('Shopper Impact: removed sp=C falls back to the current view and C is absent from the tab bar', sz.active === 'Current · Event table' && sz.cur && !sz.tabs.includes('Executive snapshot'), sz.active);
+  check('Shopper Impact: clicking a row of All events shows that event in the event detail', before !== after && /(^|[?&])sel=\d+/.test(await evaluate('location.search')), `${before} → ${after}`);
+  // The Category summary opens; its charts and table are inside.
+  await evaluate(`document.querySelector('details.category-summary > summary').click(), 1`);
+  await sleep(500);
+  const cs = await evaluate(`(() => { const d = document.querySelector('details.category-summary'); const c = (t) => [...d.querySelectorAll('section.chart-card')].find((x) => x.getAttribute('aria-label') === t); const i = c('Promo intensity by category'); return { open: d.open, lift: !!c('Promo buyer lift by category'), table: !!d.querySelector('.table-card[aria-label="Category summary"] tbody tr'), marks: d.querySelectorAll('.recharts-bar-rectangle').length, chip: i?.querySelector('.chart-title-chip')?.textContent ?? '', refs: [...(i?.querySelectorAll('.recharts-reference-line text') ?? [])].map((t) => t.textContent.replace(/\\u202f/g, ' ')) }; })()`);
+  check('Shopper Impact: the Category summary opens with the buyer lift and promo intensity charts (watch 15 %, flag 25 %) and the category table', cs.open && cs.lift && cs.table && cs.marks > 0 && cs.chip === 'Thresholds from the Promo Hygiene Review' && cs.refs.includes('Watch 15 %') && cs.refs.includes('Flag 25 %'), JSON.stringify(cs));
+  // Old links.
+  await send('Page.navigate', { url: `${base}/?tab=shopper&sp=A` });
+  await until(`document.querySelector('details.category-summary')?.open === true`, 'sp=A opens the Category summary');
+  await sleep(600);
+  const spA = await evaluate(`(() => { const d = document.querySelector('details.category-summary').getBoundingClientRect(); return { top: Math.round(d.top), scrolled: Math.round(scrollY), error: !!document.querySelector('.app-error'), url: location.search }; })()`);
+  check('Shopper Impact: an old link with sp=A opens the view with the Category summary open and scrolled into view', spA.scrolled > 300 && spA.top < 400 && !spA.error && !/sp=/.test(spA.url), JSON.stringify(spA));
+  for (const sp of ['B', 'current', 'C']) {
+    await send('Page.navigate', { url: `${base}/?tab=shopper&sp=${sp}` });
+    await until(`!!document.querySelector('#shopper-event-detail') || !!document.querySelector('.app-error')`, `sp=${sp}`);
+    const r = await evaluate(`({ error: !!document.querySelector('.app-error'), open: document.querySelector('details.category-summary')?.open, url: location.search })`);
+    check(`Shopper Impact: an old link with sp=${sp} opens the single view without error (Category summary folded)`, !r.error && r.open === false && !/sp=/.test(r.url), JSON.stringify(r));
+  }
 
   // 7. Prototype review, Nov 30.
   // HB4: every chart and every table in every view has an Excel export.

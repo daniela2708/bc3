@@ -76,7 +76,7 @@ export const BLOCK_LABEL: Record<BlockId, string> = {
   depthCharts: 'Charts by Promo Depth Band',
   adCharts: 'Charts by Ad Type / Vehicle',
   heatmap: 'Promotion timing heat map',
-  panels: 'Layout proposal (charts and cards)',
+  panels: 'Event detail and Category summary charts',
   belowTable: 'Hot Buys below baseline',
   bulkTable: 'Possible bulk buying',
 };

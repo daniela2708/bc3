@@ -107,7 +107,7 @@ export function eventShopper(e: PromoEvent, ctx: EventCtx): ShopperAgg {
   const storeTxns = storeTxnsOf([e.idx]);
   const measurable = e.end + REPEAT_WINDOW_DAYS <= AS_OF_DAY;
   const rate = Math.min(0.6, Math.max(0.08, 0.5 - 0.45 * e.dip - 0.3 * e.depth + 0.06 * hashSigned(k, 12)));
-  // Other windows (layout proposals): buyers from the units sold, with the same "usual" ratios as usualBuyers.
+  // Other windows (event detail and Category summary): buyers from the units sold, with the same "usual" ratios as usualBuyers.
   const items = pg.items.filter((i) => !ctx.itemMask || ctx.itemMask[i]);
   const unitsIn = (from: number, to: number) => items.reduce((s, i) => s + rangeSum(getModel().units, i, from, to), 0);
   const usualTxnsPerBuyer = 1.05 + 0.1 * h(4);

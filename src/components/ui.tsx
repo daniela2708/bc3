@@ -34,6 +34,15 @@ export function Level2({ term = false }: { term?: boolean }) {
   );
 }
 
+/** "Phase 2 · not MVP" (prototype review, Dec 7): the financial views come first. Same look as "Level 2 · not MVP". */
+export function Phase2() {
+  return (
+    <span className="chip neutral pending-chip" title="Phase 2: the financial views come first (prototype review)">
+      Phase 2 · not MVP
+    </span>
+  );
+}
+
 /**
  * "How it works" popover: opens with a click or with the keyboard (Enter / Space on the button), closes with Esc,
  * a click outside or the button again. Focus moves into the panel and back to the button on Esc.

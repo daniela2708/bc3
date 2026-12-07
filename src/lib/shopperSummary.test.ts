@@ -5,22 +5,16 @@ import { buildHeatmap, heatColor, MONTHS } from './heatmap';
 import { eventAgg, type EventCtx } from './metrics';
 import { getScope } from './selectors';
 import { deriveShopper, eventShopper } from './shopper';
-import { categorySummary, DEFAULT_PROPOSAL, parseProposal, PROPOSALS } from './shopperProposals';
+import { categorySummary, SHOPPER_DEFAULT_SORT } from './shopperSummary';
 
 const ctx: EventCtx = { baselineWeeks: 'byType', level: 'sub', itemMask: null, storeShare: null };
 
-describe('Promo Shopper Impact layout proposals', () => {
-  it('the current view by default, then proposals A and B; anything else falls back to the current view', () => {
-    expect(PROPOSALS.map((p) => `${p.id} ${p.name}`)).toEqual(['current Event table', 'A Category summary', 'B Event detail']);
-    expect(DEFAULT_PROPOSAL).toBe('current');
-    expect(parseProposal('B')).toBe('B');
-    expect(parseProposal('C')).toBe('current');
-    expect(parseProposal('D')).toBe('current');
-    expect(parseProposal(undefined)).toBe('current');
-    expect(parseProposal('<script>')).toBe('current');
+describe('Promo Shopper Impact (one view)', () => {
+  it('All events opens sorted by Promo Buyer Spend Change %, lowest first', () => {
+    expect(SHOPPER_DEFAULT_SORT).toEqual({ key: 'spend', dir: 'asc' });
   });
 
-  it('A: one row per category, every event counted once', () => {
+  it('Category summary: one row per category, every event counted once', () => {
     const scope = getScope({ ...DEFAULT_STATE, tab: 'shopper' });
     const rows = categorySummary(scope.events, scope.ctx);
     expect(new Set(rows.map((r) => r.cat)).size).toBe(rows.length);
@@ -31,7 +25,7 @@ describe('Promo Shopper Impact layout proposals', () => {
     }
   });
 
-  it('A and B: lift vs. the previous week and last year, and the after window, are aggregates with guarded ratios', () => {
+  it('Category summary and event detail: lift vs. the previous week and last year, and the after window, are aggregates with guarded ratios', () => {
     const e = EVENTS.find((x) => x.type === 'HB' && x.start > 400 && x.end + 40 < 1000)!;
     const m = deriveShopper(eventShopper(e, ctx));
     expect(Number.isFinite(m.buyersVsPrev!)).toBe(true);

@@ -1,4 +1,4 @@
-/** Promo Shopper Impact proposal A: category-level promotion intensity. */
+/** Promo Shopper Impact, Category summary: category-level promotion intensity. */
 import { CAT_ITEMS } from '../data/generate';
 import { PRICE_GROUPS } from '../data/products';
 import { EVENTS } from '../data/promos';

@@ -149,9 +149,10 @@ function TileLine({ v, main }: { v: TileValue; main: boolean }) {
   );
 }
 
-export function KeyFigures({ caption, tiles, note, tags }: { caption: string; tiles: Tile[]; note?: ReactNode; tags?: ReactNode }) {
+export function KeyFigures({ caption, tiles, note, tags, sheet = { name: KEY_FIGURES_SHEET, rank: 0 } }: { caption: string; tiles: Tile[]; note?: ReactNode; tags?: ReactNode; sheet?: { name: string; rank: number } }) {
   const ref = useRef<HTMLElement>(null);
-  useRegisterSheet(ref, KEY_FIGURES_SHEET, () => keyFiguresSheet(caption, tiles), 0);
+  // Download all: the view's key figures come right after Filters (rank 0); other tile rows (e.g. one event's) in page order.
+  useRegisterSheet(ref, sheet.name, () => ({ ...keyFiguresSheet(caption, tiles), title: sheet.name }), sheet.rank);
   return (
     <section ref={ref} className="card kf-card" aria-label="Key figures">
       <p className="card-caption">

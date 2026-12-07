@@ -1,25 +1,24 @@
 import { ShieldCheck } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KeyFigures, SectionHeading, ViewSummary, type Tile } from '../components/Blocks';
 import { C, ChartCard, ChartGrid, HBars, hbarHeight, PhaseBars } from '../components/Charts';
 import { EventPicker } from '../components/EventPicker';
 import { HierTable, type HierCol, type HierRow } from '../components/HierTable';
-import { SubTabPanel, SubTabs } from '../components/SubTabs';
 import { Term } from '../components/Term';
-import { InfoTip, Pending, Var } from '../components/ui';
+import { InfoTip, Pending, Phase2, Var } from '../components/ui';
 import { PRICE_GROUPS } from '../data/products';
 import { EVENTS, PROMO_LABEL } from '../data/promos';
 import { baselineText } from '../lib/baseline';
 import { kpiTip } from '../lib/definitions';
 import { eventOptions } from '../lib/eventPick';
 import { INTENSITY, INTENSITY_CHIP, intensityBand } from '../lib/fatigue';
-import { useFilters } from '../lib/filterStore';
+import { categorySummaryHandled, categorySummaryPending, useFilters } from '../lib/filterStore';
 import { count, moneyUnit, pct, pctChange } from '../lib/format';
 import type { EventCtx } from '../lib/metrics';
 import { getScope } from '../lib/selectors';
 import { deriveShopper, eventShopper, phaseChange, REPEAT_WINDOW_DAYS, shopperOf, type ShopperMetrics } from '../lib/shopper';
 import { categoryIntensity } from '../lib/shopperDetail';
-import { categorySummary, nextSubTab, PROPOSAL_CHIP, PROPOSALS, subTabLabel, type Proposal } from '../lib/shopperProposals';
+import { categorySummary, SHOPPER_DEFAULT_SORT } from '../lib/shopperSummary';
 import { VIEW_INFO } from '../lib/viewInfo';
 import { fig, EmptyState, eventDates, SettingTags, ViewControls } from './common';
 
@@ -44,6 +43,7 @@ const vsUsual = (v: number | null) => (
   </span>
 );
 
+/** The "Aggregates only" notes, once per view (prototype review, Dec 7): the data note and the #16 approval line. */
 function PrivacyNotes({ ctx, full = true }: { ctx: EventCtx; full?: boolean }) {
   return (
     <>
@@ -60,7 +60,7 @@ function PrivacyNotes({ ctx, full = true }: { ctx: EventCtx; full?: boolean }) {
   );
 }
 
-/** Every event as a table row (B's table). */
+/** Every event as a table row; a click shows the event in the detail above. */
 function eventRows(list: { e: number; m: ShopperMetrics }[], selected = -1, onSelect?: (e: number) => void): HierRow[] {
   return list.map(({ e, m }) => ({
     id: `e${e}`,
@@ -109,59 +109,109 @@ function TableCard({ label, title, sub, tags = true, children }: { label: string
   );
 }
 
-const ID = 'shopper';
+const EVENT_SHEET = { name: 'Event key figures', rank: 1 };
 
 /**
- * Promo Shopper Impact: subtabs at the top of the view (URL `sp`): the current view (default) and two layout proposals
- * for review, A Category summary and B Event detail. Only the active panel renders. Club card aggregates only.
+ * Promo Shopper Impact, one view (prototype review, Dec 7; it replaces the Current / A / B subtabs): the period's key
+ * figures, the detail of one event (before, during and after), every event in a sortable table (a click shows it in
+ * the detail) and, folded at the end, the category summary for directors. Club card aggregates only.
  */
 export default function ShopperView() {
   const { state, update } = useFilters();
   const scope = useMemo(() => getScope(state), [state]);
-  const sp = state.sp;
-  const info = PROPOSALS.find((p) => p.id === sp)!;
+  const onSelect = (e: number) => update((s) => ({ ...s, sel: e }));
 
   return (
     <>
       <Heading />
-      <div className="subtabs-head">
-        <SubTabs<Proposal>
-          tabs={PROPOSALS.map((p, i) => ({ id: p.id, label: subTabLabel(p), divider: p.proposal && !PROPOSALS[i - 1]?.proposal }))}
-          value={sp}
-          onChange={(v) => update((s) => ({ ...s, sp: v }))}
-          next={nextSubTab}
-          label="Promo Shopper Impact layouts"
-          idPrefix={ID}
-          aside={<span className="chip status-proposed proposal-chip">A–B · {PROPOSAL_CHIP}</span>}
-        />
-        <p className="subtab-desc">
-          {info.proposal && <span className="subtab-kind">Proposal for review · </span>}
-          {info.description}
-        </p>
-        <p className="subtab-look">What to look at: {info.look}</p>
-      </div>
       <ViewControls />
-      <SubTabPanel id={sp} idPrefix={ID}>
-        {scope.events.length === 0 ? (
-          <>
-            <EmptyState>No promotions start in {scope.range.label} for the current filters.</EmptyState>
-            <PrivacyNotes ctx={scope.ctx} full={false} />
-          </>
-        ) : sp === 'current' ? (
-          <CurrentPanel events={scope.events} ctx={scope.ctx} range={scope.range} />
-        ) : sp === 'A' ? (
-          <CategoryPanel events={scope.events} ctx={scope.ctx} range={scope.range} />
-        ) : (
-          <EventPanel events={scope.events} ctx={scope.ctx} selected={state.sel} onSelect={(e) => update((s) => ({ ...s, sel: e }))} />
-        )}
-      </SubTabPanel>
+      {scope.events.length === 0 ? (
+        <>
+          <EmptyState>No promotions start in {scope.range.label} for the current filters.</EmptyState>
+          <PrivacyNotes ctx={scope.ctx} full={false} />
+        </>
+      ) : (
+        <ShopperBody events={scope.events} ctx={scope.ctx} range={scope.range} selected={state.sel} onSelect={onSelect} />
+      )}
     </>
   );
 }
 
-// ---------------------------------------------------------------- Current · Event table (period key figures and every event)
+function ShopperBody({ events, ctx, range, selected, onSelect }: { events: number[]; ctx: EventCtx; range: { start: number; end: number; name: string; label: string }; selected: number; onSelect: (e: number) => void }) {
+  const all = useMemo(() => shopperOf(events, ctx), [events, ctx]);
+  const per = useMemo(() => events.map((e) => ({ e, m: deriveShopper(eventShopper(EVENTS[e], ctx)) })), [events, ctx]);
+  // The event picked here, in the table or in another view; else the latest whose 4 weeks after have passed.
+  const latestFirst = useMemo(() => [...per].sort((a, b) => EVENTS[b.e].start - EVENTS[a.e].start), [per]);
+  const latestComplete = latestFirst.find((x) => x.m.afterBuyers !== null) ?? latestFirst[0];
+  const e = events.includes(selected) ? selected : latestComplete.e;
+  return (
+    <>
+      <KeyFigures tags={<SettingTags block="tiles" />} caption={`${range.name} · ${events.length} events · club card households`} tiles={periodTiles(all)} />
+      <ViewSummary>
+        {events.length} promotions starting {range.label}: <b>{count(all.buyers)}</b> promo buyers{events.length > 1 ? ' (sum across events, not unique households)' : ''} spent{' '}
+        <b>
+          <Var value={all.spendChange} kind="pct" />
+        </b>{' '}
+        vs. their usual, with <b>{pct(all.newToCat)}</b> new to the category.
+      </ViewSummary>
+      <PrivacyNotes ctx={ctx} />
+      <EventDetail events={events} ctx={ctx} e={e} onSelect={onSelect} />
+      <TableCard
+        label="All events"
+        title={
+          <>
+            All events <Pending q={16} />
+          </>
+        }
+        sub="Every event in the period with its shopper aggregates, lowest Promo Buyer Spend Change % first. Click a row to show it in the event detail above."
+      >
+        <HierTable hierarchy="Price group · event" columns={EVENT_COLS} rows={eventRows(latestFirst, e, onSelect)} defaultSort={SHOPPER_DEFAULT_SORT} tableId="shop" exportTitle="Promo Shopper Impact" maxHeight={480} />
+      </TableCard>
+      <CategorySummary events={events} ctx={ctx} range={range} />
+    </>
+  );
+}
 
-/** Key figures of the period (the current view): the eight workbook KPIs of the view. */
+/** Category summary, last and folded (low priority, for directors); sp=A in an old link opens it and scrolls to it. */
+function CategorySummary({ events, ctx, range }: { events: number[]; ctx: EventCtx; range: { start: number; end: number; name: string; label: string } }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  // An old link with sp=A (once, on the first mount after load): open the section and bring it into view.
+  useEffect(() => {
+    if (!categorySummaryPending()) return;
+    setOpen(true);
+    // The charts above finish their layout after the first paint and push the section down: align it again while the
+    // page settles, unless the user scrolls first.
+    let userScrolled = false;
+    const stop = () => (userScrolled = true);
+    window.addEventListener('wheel', stop, { once: true, passive: true });
+    window.addEventListener('touchstart', stop, { once: true, passive: true });
+    window.addEventListener('keydown', stop, { once: true });
+    const align = () => {
+      categorySummaryHandled();
+      if (!userScrolled) ref.current?.scrollIntoView({ block: 'start' });
+    };
+    const timers = [0, 150, 400, 900].map((ms) => window.setTimeout(align, ms));
+    return () => {
+      timers.forEach(clearTimeout);
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+      window.removeEventListener('keydown', stop);
+    };
+  }, []);
+  // The charts and the table render even while folded, so Download all includes them.
+  return (
+    <details ref={ref} className="secondary-section category-summary" open={open} onToggle={(ev) => setOpen((ev.currentTarget as HTMLDetailsElement).open)}>
+      <summary className="secondary-title">Category summary</summary>
+      <p className="secondary-note">For directors and above: which categories gain buyers, and is the lift real vs. last year?</p>
+      <CategoryCharts events={events} ctx={ctx} range={range} />
+    </details>
+  );
+}
+
+// ---------------------------------------------------------------- Key figures of the period
+
+/** Key figures of the period: the eight workbook KPIs of the view. */
 function periodTiles(m: ShopperMetrics): Tile[] {
   return [
     {
@@ -177,8 +227,8 @@ function periodTiles(m: ShopperMetrics): Tile[] {
       pending: 16,
     },
     { label: 'Avg Basket Size $', info: BASKET_TIP, ...fig(moneyUnit(m.basket), m.basket, '$'), sub: vsUsual(m.basketChange), pending: 16 },
-    { label: 'Promo Buyer Spend Change %', info: "Promo buyers' spend during the event vs. their usual spend.", value: <Var value={m.spendChange} kind="pct" />, pending: 16 },
-    { label: 'Units per Basket', info: 'Average units in transactions that include the promoted item.', value: m.upb === null ? '—' : m.upb.toFixed(1), sub: vsUsual(m.upbChange), pending: 16 },
+    { label: 'Promo Buyer Spend Change %', info: "Promo buyers' spend during the event vs. their usual spend.", ...fig(pctChange(m.spendChange), m.spendChange, '%'), value: <Var value={m.spendChange} kind="pct" />, pending: 16 },
+    { label: 'Units per Basket', info: 'Average units in transactions that include the promoted item.', ...fig(m.upb === null ? '—' : m.upb.toFixed(1), m.upb, 'units'), sub: vsUsual(m.upbChange), pending: 16 },
     { label: 'New-to-Category Buyers %', info: NTC_TIP, ...fig(pct(m.newToCat), m.newToCat, '%'), pending: 11 },
     { label: 'Category Trips', info: 'Trips by promo buyers that included any item in the category, vs. their usual.', ...fig(count(m.catTrips), m.catTrips, 'count'), sub: vsUsual(m.catTripsChange), pending: 16 },
     { label: 'Transaction Count', info: 'Total store transactions on promo days (store traffic indicator). Days shared by several events count once.', ...fig(count(m.storeTxns), m.storeTxns, 'count'), pending: 16 },
@@ -186,39 +236,9 @@ function periodTiles(m: ShopperMetrics): Tile[] {
   ];
 }
 
-function CurrentPanel({ events, ctx, range }: { events: number[]; ctx: EventCtx; range: { name: string; label: string } }) {
-  const all = useMemo(() => shopperOf(events, ctx), [events, ctx]);
-  const sorted = useMemo(() => events.map((e) => ({ e, m: deriveShopper(eventShopper(EVENTS[e], ctx)) })).sort((a, b) => EVENTS[b.e].start - EVENTS[a.e].start), [events, ctx]);
-  return (
-    <>
-      <KeyFigures tags={<SettingTags block="tiles" />} caption={`${range.name} · ${events.length} events · club card households`} tiles={periodTiles(all)} />
-      <ViewSummary>
-        {events.length} promotions starting {range.label}: <b>{count(all.buyers)}</b> promo buyers{events.length > 1 ? ' (sum across events, not unique households)' : ''} spent{' '}
-        <b>
-          <Var value={all.spendChange} kind="pct" />
-        </b>{' '}
-        vs. their usual, with <b>{pct(all.newToCat)}</b> new to the category.
-      </ViewSummary>
-      <PrivacyNotes ctx={ctx} />
-      <TableCard
-        label="All events"
-        title={
-          <>
-            All events <Pending q={16} />
-          </>
-        }
-        sub="Every event in the period with its shopper aggregates; sort by any column."
-      >
-        <HierTable hierarchy="Price group · event" columns={EVENT_COLS.filter((c) => c.key !== 'basketLift')} rows={eventRows(sorted)} defaultSort={{ key: 'dates', dir: 'desc' }} exportTitle="Promo Shopper Impact" maxHeight={480} />
-      </TableCard>
-    </>
-  );
-}
+// ---------------------------------------------------------------- Category summary (folded)
 
-// ---------------------------------------------------------------- A · Category summary
-
-function CategoryPanel({ events, ctx, range }: { events: number[]; ctx: EventCtx; range: { start: number; end: number; name: string; label: string } }) {
-  const all = useMemo(() => shopperOf(events, ctx), [events, ctx]);
+function CategoryCharts({ events, ctx, range }: { events: number[]; ctx: EventCtx; range: { start: number; end: number; name: string; label: string } }) {
   const cats = useMemo(() => categorySummary(events, ctx).map((c) => ({ ...c, intensity: categoryIntensity(c.cat, range.start, range.end) })), [events, ctx, range.start, range.end]);
   const byLift = [...cats].sort((a, b) => (b.m.buyersVsPrev ?? -Infinity) - (a.m.buyersVsPrev ?? -Infinity));
   const byIntensity = [...cats].sort((a, b) => (b.intensity ?? -1) - (a.intensity ?? -1));
@@ -228,23 +248,8 @@ function CategoryPanel({ events, ctx, range }: { events: number[]; ctx: EventCtx
     const b = intensityBand(v);
     return b === 'flag' ? 'Flag' : b === 'watch' ? 'Watch' : b === 'ok' ? 'OK' : '—';
   };
-  const tiles: Tile[] = [
-    { label: 'Promo events', info: 'Promotions that start in the period with the current filters.', ...fig(count(events.length), events.length, 'count'), sub: <>in {cats.length} categories</> },
-    { label: 'Promo Buyer Count', info: 'Club card households that bought the promoted items during the promotions. Household vs. card level per metric is pending; Promo Buyer Count uses households (#16).', ...fig(count(all.buyers), all.buyers, 'count'), sub: events.length > 1 ? <SumLabel /> : vsUsual(all.buyersChange), pending: 16 },
-    { label: 'Avg Basket Size $', info: BASKET_TIP, ...fig(moneyUnit(all.basket), all.basket, '$'), sub: vsUsual(all.basketChange), pending: 16 },
-    { label: 'New-to-Category Buyers %', info: NTC_TIP, ...fig(pct(all.newToCat), all.newToCat, '%'), pending: 11 },
-  ];
   return (
     <>
-      <KeyFigures tags={<SettingTags block="tiles" />} caption={`${range.name} · ${events.length} events · club card households`} tiles={tiles} />
-      <ViewSummary>
-        {events.length} promotions in {cats.length} categories starting {range.label}: <b>{count(all.buyers)}</b> promo buyers{events.length > 1 ? ' (sum across events, not unique households)' : ''}, <b>{pct(all.newToCat)}</b> new to the category, buyers{' '}
-        <b>
-          <Var value={all.buyersVsPrev} kind="pct" />
-        </b>{' '}
-        vs. the week before.
-      </ViewSummary>
-      <PrivacyNotes ctx={ctx} />
       <ChartGrid cols={2}>
         <ChartCard
           title="Promo buyer lift by category"
@@ -331,22 +336,17 @@ function CategoryPanel({ events, ctx, range }: { events: number[]; ctx: EventCtx
   );
 }
 
-// ---------------------------------------------------------------- B · Event detail
+// ---------------------------------------------------------------- Event detail
 
 const B_CHART_HEIGHT = 260;
 
-/** Event detail: one chart per measure, the same measure before, during and after the promo (prototype review, Nov 30). */
+/** Event detail: one chart per measure, the same measure before, during and after the promo (prototype review, Nov 30: the same metric at the three moments). */
 const PHASE_CHARTS = [
   { key: 'buyers' as const, title: 'Promo buyers before, during and after', label: 'Promo buyers', color: C.s1 },
   { key: 'baskets' as const, title: 'Baskets with the item before, during and after', label: 'Baskets with the item', color: C.s3 },
 ];
 
-function EventPanel({ events, ctx, selected, onSelect }: { events: number[]; ctx: EventCtx; selected: number; onSelect: (e: number) => void }) {
-  const per = useMemo(() => events.map((e) => ({ e, m: deriveShopper(eventShopper(EVENTS[e], ctx)) })), [events, ctx]);
-  const latestFirst = useMemo(() => [...per].sort((a, b) => EVENTS[b.e].start - EVENTS[a.e].start), [per]);
-  // The event selected here, in C or in another view; else the latest whose 4 weeks after have passed.
-  const latestComplete = latestFirst.find((x) => x.m.afterBuyers !== null) ?? latestFirst[0];
-  const e = events.includes(selected) ? selected : latestComplete.e;
+function EventDetail({ events, ctx, e, onSelect }: { events: number[]; ctx: EventCtx; e: number; onSelect: (e: number) => void }) {
   const ev = EVENTS[e];
   const agg = useMemo(() => eventShopper(ev, ctx), [ev, ctx]);
   const m = deriveShopper(agg);
@@ -359,17 +359,17 @@ function EventPanel({ events, ctx, selected, onSelect }: { events: number[]; ctx
   ];
   const tiles: Tile[] = [
     { label: 'Promo Buyer Count', info: 'Club card households that bought the promoted item during the promotion (#16).', ...fig(count(m.buyers), m.buyers, 'count'), sub: vsUsual(m.buyersChange), pending: 16 },
-    { label: 'Basket lift %', info: 'Baskets (transactions) that include the promoted item during the event vs. the same buyers’ usual. Also the Basket Lift of the Hot Buy Score.', value: <Var value={m.txnsChange} kind="pct" />, pending: 16 },
+    { label: 'Basket lift %', info: 'Baskets (transactions) that include the promoted item during the event vs. the same buyers’ usual. Also the Basket Lift of the Hot Buy Score.', ...fig(pctChange(m.txnsChange), m.txnsChange, '%'), value: <Var value={m.txnsChange} kind="pct" />, pending: 16 },
     { label: 'Avg Basket Size $', info: BASKET_TIP, ...fig(moneyUnit(m.basket), m.basket, '$'), sub: vsUsual(m.basketChange), pending: 16 },
     { label: 'New-to-Category Buyers %', info: NTC_TIP, ...fig(pct(m.newToCat), m.newToCat, '%'), pending: 11 },
   ];
   return (
     <>
-      <div className="panel-controls">
+      <div className="panel-controls shopper-detail-head" id="shopper-event-detail">
+        <h3 className="secondary-title">Event detail</h3>
         <EventPicker inline value={String(e)} options={eventOptions(events, false)} onChange={(v) => onSelect(Number(v))} />
       </div>
-      <KeyFigures tags={<SettingTags block="tiles" />} caption={`${name} · ${ev.id} · ${PROMO_LABEL[ev.type]} · ${eventDates(ev)}`} tiles={tiles} />
-      <PrivacyNotes ctx={ctx} />
+      <KeyFigures tags={<SettingTags block="tiles" />} caption={`${name} · ${ev.id} · ${PROMO_LABEL[ev.type]} · ${eventDates(ev)}`} tiles={tiles} sheet={EVENT_SHEET} />
       <ChartGrid cols={2}>
         {PHASE_CHARTS.map((c) => {
           const vals = phases.map((p) => p[c.key]);
@@ -394,21 +394,20 @@ function EventPanel({ events, ctx, selected, onSelect }: { events: number[]; ctx
           );
         })}
       </ChartGrid>
-      <TableCard
-        label="All events"
-        title={
-          <>
-            All events <Pending q={16} />
-          </>
-        }
-        sub="The same aggregates for every event. Click a row to show it above."
-      >
-        <HierTable hierarchy="Price group · event" columns={EVENT_COLS} rows={eventRows(latestFirst, e, onSelect)} defaultSort={{ key: 'dates', dir: 'desc' }} exportTitle="Promo Shopper Impact" maxHeight={480} />
-      </TableCard>
     </>
   );
 }
 
 function Heading() {
-  return <SectionHeading title="Promo Shopper Impact" badge={<Pending q={16} />} objective={VIEW_INFO.shopper.objective} />;
+  return (
+    <SectionHeading
+      title="Promo Shopper Impact"
+      badge={
+        <>
+          <Pending q={16} /> <Phase2 />
+        </>
+      }
+      objective={VIEW_INFO.shopper.objective}
+    />
+  );
 }
