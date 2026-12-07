@@ -245,7 +245,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     definition: "Change in total subcategory / category gross margin dollars vs. baseline during the promotion.",
     formula: "Category / subcategory GM $ during promo days vs. the existing baseline. Confirm.",
     views: PERF,
-    note: `The prototype measures the category. ${RANDOM_WEIGHT_NOTE}`,
+    note: `The prototype measures the category. Category level, before vendor funding. Whether to include funding is pending (#7). ${RANDOM_WEIGHT_NOTE}`,
     pending: 7,
   },
   {
@@ -357,7 +357,7 @@ export const KPI_DEFINITIONS: KpiDef[] = [
     unit: "%",
     priority: "Should Have",
     definition: "Whether shoppers who bought on promotion spent more than they usually do.",
-    formula: "Promo buyers' spend during the event vs. their usual spend, as shown in Michael Green's Hot Buy slides. Confirm.",
+    formula: "Promo buyers' spend during the event vs. their usual spend. Confirm.",
     views: ['shopper'],
     pending: 16,
   },

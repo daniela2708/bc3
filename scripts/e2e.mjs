@@ -795,6 +795,30 @@ async function main() {
   await evaluate(`document.querySelector('.pg-links input').click(), 1`);
   await until(`!location.search.includes('pl=0')`, 'pl removed from the URL');
   check('Include price group: on by default, off writes pl=0 to the URL, on again removes it', linksOn === true);
+  // F1 with SKU Number: one SKU brings in its whole price group (toggle on, default); pl=0 keeps that SKU only.
+  await send('Page.navigate', { url: `${base}/?tab=history&tm=all` });
+  await until(`!!document.querySelector('.typeahead input')`, 'SKU Number search');
+  await evaluate(`document.querySelector('.typeahead input').focus(), 1`);
+  await setValue('.typeahead input', 'Honey Nut Cheerios');
+  await until(`!!document.querySelector('.typeahead-list li')`, 'SKU search results');
+  await evaluate(`document.querySelector('.typeahead-list li').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })), 1`);
+  await until(`/(^|[?&])sku=\\d{6}/.test(location.search)`, 'SKU in the URL');
+  const skuRows = async () => {
+    await until(`!!document.querySelector('table.hier tbody tr:not(.total-row) button[aria-expanded]')`, 'an event row to expand');
+    await evaluate(`document.querySelector('table.hier tbody tr:not(.total-row) button[aria-expanded="false"]')?.click(), 1`);
+    await until(`document.querySelectorAll('table.hier tbody tr.sku-row').length > 0`, 'SKU rows of the expanded event');
+    return evaluate(`({ skus: [...document.querySelectorAll('table.hier tbody tr.sku-row')].map((r) => r.querySelector('.lbl > span').textContent), caption: document.querySelector('.kf-card .card-caption, .kpi-caption, .card-caption')?.textContent ?? '' })`);
+  };
+  const withLinks = await skuRows();
+  const skuUrl = await evaluate('location.search');
+  await send('Page.navigate', { url: `${base}/${skuUrl}&pl=0` });
+  const onlySku = await skuRows();
+  check(
+    'Include price group with SKU Number: on (default) one SKU brings in its whole price group; pl=0 keeps only that SKU',
+    withLinks.skus.length >= 2 && withLinks.skus.some((n) => n.startsWith('Honey Nut Cheerios')) && withLinks.skus.some((n) => !n.startsWith('Honey Nut Cheerios')) && onlySku.skus.length === 1 && onlySku.skus[0].startsWith('Honey Nut Cheerios') && !skuUrl.includes('pl=0'),
+    JSON.stringify({ withLinks, onlySku, skuUrl }),
+  );
+
   // SC1: Scorecard, every column sorts; grouped by category manager.
   await send('Page.navigate', { url: `${base}/?tab=scorecard&tm=all` });
   await until(`document.querySelectorAll('.scorecard-card table.hier tbody tr').length > 10`, 'Scorecard rows', 30000);

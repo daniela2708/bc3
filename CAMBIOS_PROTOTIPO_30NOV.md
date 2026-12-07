@@ -433,7 +433,7 @@ No encontré contraseñas, tokens ni llaves en el código. La contraseña de acc
 |---|---|---|
 | F3 | Hecho: prueba que fija que el filtro de tiempo acota los eventos | bloque 1 |
 | HB1 | Hecho: "Sales Lift and Unit Lift", "Promo GM $ and GM %" (también en Promo Run Trend) | bloque 1 |
-| HB2 | Hecho: Incremental GM $ quitado de todo el prototipo (tarjetas, columnas y filas de corridas); solo queda Net Incremental GM $ | bloques 1 y 4 |
+| HB2 | Hecho: Incremental GM $ quitado de todo el prototipo (tarjetas, columnas y filas de corridas); solo queda Net Incremental GM $. Category Incremental GM $ se queda (KPI Must Have del workbook), con tooltip "Category level, before vendor funding. Whether to include funding is pending (#7)." | bloques 1, 4 y 5 |
 | HB3 | Hecho: tooltip placeholder en la barra Cannibalization del bridge | bloque 1 |
 | HB4 | Hecho: todas las gráficas y tablas ya exportaban; el e2e lo comprueba en cada vista | bloque 1 |
 | OP1 | Hecho: columna "Promo Score · Definition pending" y nota en las tarjetas, sin cálculo | bloque 1 |
@@ -441,10 +441,10 @@ No encontré contraseñas, tokens ni llaves en el código. La contraseña de acc
 | SI2 | Hecho: sin paneles por evento ni links "Show in"; quedan las 8 tarjetas y la tabla | bloque 1 |
 | Seguridad | Hecho: sin link a SharePoint, solo el nombre del archivo | bloque 1 |
 | SI3 | Hecho: (i) con la definición del workbook en cada columna de KPI de Shopper | bloque 2 |
-| F1 | Hecho: toggle "Include price group" junto a SKU Number, encendido por default; aplica al buscador de SKU Number y a la lista pegada. "Combinar items linkeados" queda como nota abierta | bloques 2 y 4 |
+| F1 | Hecho: toggle "Include price group" junto a SKU Number, encendido por default; aplica al buscador de SKU Number y a la lista pegada. Prueba e2e con SKU Number: encendido trae todo el price group, `pl=0` solo ese SKU. "Combinar items linkeados" queda como duda abierta | bloques 2, 4 y 5 |
 | SI1 | Hecho: dos gráficas con el valor en cada barra y el % vs. antes en durante y después | bloque 2 |
 | SC1 | Hecho: pestaña Scorecard, todos los tipos de promo, columna de CM ficticio, filas agrupables por CM | bloque 2 |
-| HB6 | Hecho: canibalización "Definition pending (#3)", sin el método de los slides de Michael Green; Category Incremental Sales también "Definition pending (#3)" porque depende de la canibalización | bloques 3 y 4 |
+| HB6 | Hecho: canibalización "Definition pending (#3)", sin el método de los slides de Michael Green; Category Incremental Sales también "Definition pending (#3)" porque depende de la canibalización. Promo Buyer Spend Change ya no cita los slides: "Promo buyers' spend during the event vs. their usual spend. Confirm." (cálculo sin cambios) | bloques 3, 4 y 5 |
 | HB7 | Hecho: "Definition pending · likely Cognira" en #4 y en el glosario | bloques 3 y 4 |
 | CR1 | Hecho: umbrales en `src/lib/thresholds.ts`, chip "Definition pending · example thresholds" | bloque 3 |
 | PH4 | Hecho: chip "Definition pending · from Cognira"; la lógica actual se queda | bloque 3 |
@@ -453,3 +453,14 @@ No encontré contraseñas, tokens ni llaves en el código. La contraseña de acc
 | F2, PH1, PP1, HB5 | Pendientes (nice to have, sin aprobar) | — |
 | PP2 | Fase 2, solo listado | — |
 | SI4 | Sin cambio | — |
+
+## Dudas abiertas para el negocio
+
+1. **Category Incremental GM $:** ¿debe incluir vendor funding, como Net Incremental GM $? Hoy se calcula sin funding. (Se queda en el prototipo porque es un KPI Must Have del workbook; su tooltip lo aclara, pendiente #7.)
+2. **Net Incremental GM $:** ¿hace falta una versión con canibalización y otra sin canibalización? (HB2, no implementado.)
+3. **Price group links:** ¿se necesita la tercera opción de Category Analyzer, "combinar items linkeados"? (F1, no implementado.)
+4. **Category Incremental Sales $ y canibalización:** definición pendiente (#3); no se usa el método de los slides de Michael Green.
+5. **Baseline:** "Definition pending · likely Cognira" (#4).
+6. **Rewards:** ¿cuentan como promoción? (PH2.)
+7. **Promo fatigue:** vendrá de Cognira; falta revisar su cálculo (PH4).
+

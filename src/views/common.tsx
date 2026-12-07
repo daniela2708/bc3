@@ -151,7 +151,7 @@ export const METRIC_COLS: Record<string, MetricCol> = {
   baseGm: { key: 'baseGm', label: 'Baseline GM $', group: 'Margin', title: MARGIN_TITLE('Definition pending (#4; also #7)'), defaultHidden: true, cell: (m) => moneyCompact(m.baseGm), sort: (m) => m.baseGm },
   netGm: { key: 'netGm', label: 'Net GM $', group: 'Margin', title: `${FUNDING_BEHIND_SCENES} ${MARGIN_TITLE(PENDING_TITLE(7))}`, cell: (m) => moneyCompact(m.netGm), sort: (m) => m.netGm },
   catIncSales: { key: 'catIncSales', label: 'Category Incremental Sales $', group: 'Category', cell: (m) => orPg(m, <Impact value={m.catIncSales} compact />), sort: (m) => m.catIncSales },
-  catIncGm: { key: 'catIncGm', label: 'Category Incremental GM $', group: 'Category', title: MARGIN_TITLE(PENDING_TITLE(7)), defaultHidden: true, cell: (m) => orPg(m, <Impact value={m.catIncGm} compact />), sort: (m) => m.catIncGm },
+  catIncGm: { key: 'catIncGm', label: 'Category Incremental GM $', group: 'Category', title: `${MARGIN_TITLE(PENDING_TITLE(7))} Category level, before vendor funding. Whether to include funding is pending (#7).`, defaultHidden: true, cell: (m) => orPg(m, <Impact value={m.catIncGm} compact />), sort: (m) => m.catIncGm },
   cannSales: { key: 'cannSales', label: 'Cannibalized Sales $', group: 'Category', title: PENDING_TITLE(3), cell: (m) => orPg(m, <Impact value={m.cannSales} compact />), sort: (m) => m.cannSales },
   cannRate: { key: 'cannRate', label: 'Cannibalization Rate %', group: 'Category', title: PENDING_TITLE(3), cell: (m) => orPg(m, uomPct(m.cannRate)), sort: (m) => uomFirst(m.cannRate) },
   netIncSales: { key: 'netIncSales', label: 'Net Incremental Sales $', group: 'Category', cell: (m) => orPg(m, <Impact value={m.netIncSales} compact />), sort: (m) => m.netIncSales },
