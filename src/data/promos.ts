@@ -281,7 +281,7 @@ function latePlantedDrafts(): Draft[] {
   // Hot Buys below baseline (PP1): deep discount, little response, so sales stay under baseline. Ruffles sits right after
   // the holidays; the other two fall inside the default period (last 13 weeks), so the table is not empty by default.
   const below = (name: string, startAw: number, planted: string): Draft => ({ pg: pgByName(name).idx, type: 'HB', startAw, weeks: 1, depth: 0.3, adType: 'inside', lift: 0.08, cannSub: 0.04, cannOther: 0, cannBrand: 0, dip: 0.02, fundingRate: 0.4, fundingMix: { scan: 1 }, planted });
-  return [below('Ruffles Potato Chips 8 oz', aw(2026, 1, 8), 'ruffles'), below('Weis Quality Potato Chips 9 oz', aw(2026, 9, 3), 'wqChips'), below('Tombstone Original Pizza', aw(2026, 10, 22), 'tombstone')];
+  return [below('Ruffles Potato Chips 8 oz', aw(2026, 1, 8), 'ruffles'), below('Utz Potato Chips 9 oz', aw(2026, 9, 3), 'utz'), below('Tombstone Original Pizza', aw(2026, 10, 22), 'tombstone')];
 }
 
 function buildEvents(): PromoEvent[] {

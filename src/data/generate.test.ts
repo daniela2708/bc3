@@ -148,8 +148,8 @@ describe('planted demo stories', () => {
     expect(m.funding).toBe(0);
     expect(m.netGm).toBe(m.gm);
   });
-  it('Hot Buys below baseline (PP1 examples): Ruffles in January 2026, and two inside the default period, sales under baseline', () => {
-    const planted = ['ruffles', 'wqChips', 'tombstone'].map((id) => EVENTS.find((x) => x.planted === id)!);
+  it('Hot Buys below baseline (PP1 examples): Ruffles in January 2026, and Utz and Tombstone inside the default period, sales under baseline; all vendor brands, never Weis Quality', () => {
+    const planted = ['ruffles', 'utz', 'tombstone'].map((id) => EVENTS.find((x) => x.planted === id)!);
     expect(planted.every(Boolean)).toBe(true);
     for (const e of planted) {
       expect(e.type).toBe('HB');
@@ -157,11 +157,12 @@ describe('planted demo stories', () => {
     }
     const scope = getScope({ ...structuredClone(DEFAULT_STATE), tab: 'post' });
     const inDefault = planted.filter((e) => scope.events.includes(e.idx)).map((e) => e.planted);
-    expect(inDefault).toEqual(['wqChips', 'tombstone']);
+    expect(inDefault).toEqual(['utz', 'tombstone']);
+    for (const e of planted) expect(PRICE_GROUPS[e.pg].name.startsWith('Weis'), e.planted).toBe(false);
   });
 
   it('each planted below-baseline Hot Buy keeps clear of other promos of its price group (2 weeks either side)', () => {
-    for (const id of ['ruffles', 'wqChips', 'tombstone']) {
+    for (const id of ['ruffles', 'utz', 'tombstone']) {
       const e = EVENTS.find((x) => x.planted === id)!;
       const near = EVENTS.filter((x) => x !== e && x.pg === e.pg && x.start <= e.end + 14 && x.end >= e.start - 14);
       expect(near.map((x) => x.id), id).toEqual([]);

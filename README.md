@@ -290,7 +290,7 @@ Planted stories (asserted in `src/data/generate.test.ts`; numbers on screen alwa
 | **Ground Beef 80/20 Hot Buys** (Memorial Day, July 4), sold by the pound | Hot Buy Performance, Meat |
 | **Ragú TPR** (January 2026): halo on Barilla pasta | Other Promo Performance, Category level |
 | **Weis Quality Water Price Lock** (March 2026, 6 weeks): own brand with no vendor funding, so Net GM $ equals Promo GM $ | Other Promo Performance (Columns › Net GM $) |
-| **Hot Buys below baseline**: Ruffles (January 2026, right after the holidays), Weis Quality Potato Chips 9 oz (09/03/26) and Tombstone Original Pizza (10/22/26). 30 % off, little response, so sales stay under baseline with every baseline window. The last two fall inside the default period, so the table is not empty by default. Each is added after the random schedule and only if no other promo of its price group is within 2 weeks, so no other event moves | Post-Promo Trend, Hot Buys below baseline (default filters; Ruffles with All history) |
+| **Hot Buys below baseline**: Ruffles (January 2026, right after the holidays), Utz Potato Chips 9 oz (09/03/26) and Tombstone Original Pizza (10/22/26), all vendor brands (a Weis own brand is never the example of a promo that did not work). 30 % off, little response, so sales stay under baseline with every baseline window. The last two fall inside the default period, so the table is not empty by default. Each is added after the random schedule and only if no other promo of its price group is within 2 weeks, so no other event moves | Post-Promo Trend, Hot Buys below baseline (default filters; Ruffles with All history) |
 
 ## Where things live
 

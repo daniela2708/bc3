@@ -70,7 +70,7 @@ const CATALOG: DeptSpec[] = [
             pgs: [
               { name: "Lay's Potato Chips 8 oz", brand: "Lay's", vendor: 'Frito-Lay', profile: 'hot', items: [{ n: "Lay's Classic 8 oz", r: 5.29, wu: 7200 }, { n: "Lay's Wavy Original 8 oz", r: 5.29, wu: 3100 }, { n: "Lay's Barbecue 8 oz", r: 5.29, wu: 2600 }] },
               { name: 'Ruffles Potato Chips 8 oz', brand: 'Ruffles', vendor: 'Frito-Lay', profile: 'std', items: [{ n: 'Ruffles Original 8 oz', r: 5.29, wu: 3900 }, { n: 'Ruffles Cheddar & Sour Cream 8 oz', r: 5.29, wu: 2400 }] },
-              { name: 'Weis Quality Potato Chips 9 oz', brand: WQ, vendor: WEIS, profile: 'low', items: [{ n: 'Weis Quality Original Chips 9 oz', r: 3.49, wu: 4100 }, { n: 'Weis Quality Ripple Chips 9 oz', r: 3.49, wu: 2200 }] },
+              { name: 'Utz Potato Chips 9 oz', brand: 'Utz', vendor: 'Utz Brands', profile: 'low', items: [{ n: 'Utz Original Potato Chips 9 oz', r: 3.49, wu: 4100 }, { n: 'Utz Ripples Potato Chips 9 oz', r: 3.49, wu: 2200 }] },
             ],
           },
           {
