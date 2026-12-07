@@ -10,7 +10,7 @@ import { CANN_LEVELS, DEFAULT_BASIS, DEFAULT_CANN_LEVEL } from './metrics';
 import { DEFAULT_WEIGHTS, WEIGHT_SETS } from './scoring';
 
 export type SettingKey = 'baseline' | 'basis' | 'cann' | 'weights';
-export type BlockId = 'tiles' | 'salesChart' | 'unitsChart' | 'bridge' | 'table' | 'runs' | 'liftChart' | 'netIncChart' | 'periodChart' | 'depthCharts' | 'adCharts' | 'heatmap' | 'panels';
+export type BlockId = 'tiles' | 'salesChart' | 'unitsChart' | 'bridge' | 'table' | 'runs' | 'liftChart' | 'netIncChart' | 'periodChart' | 'depthCharts' | 'adCharts' | 'heatmap' | 'panels' | 'belowTable' | 'bulkTable';
 
 export const SETTING_LABEL: Record<SettingKey, string> = { baseline: 'Baseline window', basis: 'Sales basis', cann: 'Cannibalization level', weights: 'Weights' };
 
@@ -34,9 +34,13 @@ export const AFFECTS: Record<TabId, Partial<Record<SettingKey, SettingUse>>> = {
     cann: { blocks: ['tiles', 'bridge', 'table', 'runs'], text: 'the Net Incremental GM $ key figure, the Cannibalization step of the category bridge, the cannibalization and net columns of the table and the Net Incremental GM $ row of the runs of the same promo.' },
   },
   post: {
-    baseline: { blocks: ['tiles', 'unitsChart', 'salesChart', 'table'], text: 'the Post-Promo Dip % key figure, both vs. baseline charts and the Post-Promo Dip % column of the summary table.' },
-    // One block only (layout rule 5): this control lives in the sales chart header.
-    basis: { blocks: ['salesChart'], text: 'the sales vs. baseline chart only.' },
+    baseline: {
+      blocks: ['tiles', 'unitsChart', 'salesChart', 'table', 'belowTable', 'bulkTable'],
+      text: 'the Post-Promo Dip % key figure, both vs. baseline charts, the Post-Promo Dip % column of the summary table, which Hot Buys are below baseline (and their lifts and Net Incremental GM $) and the baseline units of the bulk buying table.',
+    },
+    basis: { blocks: ['salesChart', 'belowTable'], text: 'the sales vs. baseline chart and the Hot Buys below baseline table (Sales Lift %, Net Incremental GM $, and so which Hot Buys are listed).' },
+    // One block only (layout rule 5): this control lives in the Hot Buys below baseline table header.
+    cann: { blocks: ['belowTable'], text: 'the Net Incremental GM $ column of the Hot Buys below baseline table only.' },
   },
   history: {
     baseline: { blocks: ['tiles', 'periodChart', 'depthCharts', 'adCharts', 'heatmap', 'table'], text: 'key figures (Sales Lift %, Unit Lift %, Net Incremental GM $), the results by period or week, the charts by Promo Depth Band and by Ad Type / Vehicle, the timing heat map and the lift and margin columns of the table.' },
@@ -73,6 +77,8 @@ export const BLOCK_LABEL: Record<BlockId, string> = {
   adCharts: 'Charts by Ad Type / Vehicle',
   heatmap: 'Promotion timing heat map',
   panels: 'Layout proposal (charts and cards)',
+  belowTable: 'Hot Buys below baseline',
+  bulkTable: 'Possible bulk buying',
 };
 
 const ORDER: SettingKey[] = ['baseline', 'basis', 'cann', 'weights'];

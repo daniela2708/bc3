@@ -5,7 +5,7 @@ import { EVENTS } from '../data/promos';
 import { STORES } from '../data/stores';
 import { AS_OF_DAY } from '../data/calendar';
 import { netGmFunding } from './cost';
-import { baselineWindow, cannGroup, CANN_LEVELS, DEFAULT_CANN_LEVEL, derive, emptyAgg, eventAgg, eventBaselineWeeks, POST_PROMO_WINDOW_DAYS, sumAggs, type EventCtx } from './metrics';
+import { afterChange, afterVsBaseline, baselineWindow, BULK_WINDOW_WEEKS, cannGroup, CANN_LEVELS, DEFAULT_BULK_WEEKS, DEFAULT_CANN_LEVEL, derive, emptyAgg, eventAgg, eventBaselineWeeks, hotBuysBelowBaseline, POST_PROMO_WINDOW_DAYS, sumAggs, type EventCtx } from './metrics';
 
 const ctx: EventCtx = { baselineWeeks: 4, level: 'category', itemMask: null, storeShare: null };
 const close = (a: number | null, b: number | null) => {
@@ -181,3 +181,47 @@ describe('Post-Promo Dip % (4-week window, level 2)', () => {
 });
 
 const uomFirstOf = (v: { ea: number | null; lb: number | null }) => v.ea ?? v.lb;
+
+describe('PP1 · possible bulk buying and Hot Buys below baseline', () => {
+  it('units after vs. baseline: 4 weeks matches the Post-Promo Dip % window; nothing until the window has passed', () => {
+    const e = EVENTS.find((x) => x.end + 28 <= AS_OF_DAY)!;
+    const a = eventAgg(e, ctx);
+    const b = afterVsBaseline(e, ctx, 4);
+    expect(b.n).toBe(1);
+    expect(b.units.ea + b.units.lb).toBeCloseTo(a.postUnits.ea + a.postUnits.lb, 4);
+    expect(b.base.ea + b.base.lb).toBeCloseTo(a.postBase.ea + a.postBase.lb, 4);
+    const recent = EVENTS.find((x) => x.end + 28 <= AS_OF_DAY && x.end + 56 > AS_OF_DAY)!;
+    expect(afterVsBaseline(recent, ctx, 4).n).toBe(1);
+    expect(afterVsBaseline(recent, ctx, 8)).toEqual({ n: 0, units: { ea: 0, lb: 0 }, base: { ea: 0, lb: 0 } });
+  });
+  it('a longer window covers more days of baseline (same daily baseline)', () => {
+    const e = EVENTS.find((x) => x.end + 56 <= AS_OF_DAY)!;
+    const w4 = afterVsBaseline(e, ctx, 4);
+    const w8 = afterVsBaseline(e, ctx, 8);
+    expect(w8.base.ea + w8.base.lb).toBeCloseTo(2 * (w4.base.ea + w4.base.lb), 4);
+    expect(BULK_WINDOW_WEEKS).toEqual([4, 6, 8]);
+    expect(DEFAULT_BULK_WEEKS).toBe(4);
+  });
+  it('the total is a ratio of totals per unit of measure; no measurable event gives null', () => {
+    const list = EVENTS.slice(0, 60).map((e) => afterVsBaseline(e, ctx, 6));
+    const t = afterChange(list);
+    const units = list.reduce((s, x) => s + x.units.ea, 0);
+    const base = list.reduce((s, x) => s + x.base.ea, 0);
+    expect(t.n).toBe(list.filter((x) => x.n).length);
+    expect(t.change.ea).toBeCloseTo(units / base - 1, 9);
+    expect(afterChange([]).change).toEqual({ ea: null, lb: null });
+    expect(afterChange([{ n: 0, units: { ea: 0, lb: 0 }, base: { ea: 0, lb: 0 } }]).change).toEqual({ ea: null, lb: null });
+  });
+  it('Hot Buys below baseline: Hot Buys only, each with Sales Lift % under 0', () => {
+    const all = EVENTS.map((e) => e.idx);
+    const below = hotBuysBelowBaseline(all, (e) => eventAgg(EVENTS[e], ctx), 'net');
+    expect(below.length).toBeGreaterThan(0);
+    for (const e of below) {
+      expect(EVENTS[e].type).toBe('HB');
+      expect(derive(eventAgg(EVENTS[e], ctx), 'net').salesLift!).toBeLessThan(0);
+    }
+    const others = all.filter((e) => EVENTS[e].type === 'HB' && !below.includes(e));
+    for (const e of others) expect(derive(eventAgg(EVENTS[e], ctx), 'net').salesLift ?? 0).toBeGreaterThanOrEqual(0);
+    expect(hotBuysBelowBaseline([], (e) => eventAgg(EVENTS[e], ctx), 'net')).toEqual([]);
+  });
+});

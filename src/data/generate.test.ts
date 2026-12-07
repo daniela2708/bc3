@@ -146,4 +146,9 @@ describe('planted demo stories', () => {
     expect(m.funding).toBe(0);
     expect(m.netGm).toBe(m.gm);
   });
+  it('Ruffles Hot Buy (January 2026): deep discount, little response, sales under baseline (PP1 example)', () => {
+    const e = EVENTS.find((x) => x.planted === 'ruffles')!;
+    expect(e.type).toBe('HB');
+    for (const bw of [2, 4, 8, 13, 52] as const) expect(derive(eventAgg(e, { ...ctx, baselineWeeks: bw }), 'net').salesLift!).toBeLessThan(0);
+  });
 });

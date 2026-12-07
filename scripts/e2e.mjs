@@ -278,10 +278,10 @@ async function main() {
   await send('Page.navigate', { url: `${base}/?tab=post` });
   await until(`!!document.querySelector('.setting-tags')`, 'Post-Promo tags');
   await sleep(300);
-  const postInfo = await evaluate(`(() => { const t = ${tagsOf}; const bar = document.querySelector('.calc-settings'); const units = [...document.querySelectorAll('section.chart-card')].find((c) => /(Units|Pounds) vs\\. baseline$/.test(c.getAttribute('aria-label'))); const sales = [...document.querySelectorAll('section.chart-card')].find((c) => /Sales vs\\. baseline$/.test(c.getAttribute('aria-label'))); return { tags: t, barBasis: !!bar.querySelector('[aria-label="Sales basis"]'), salesBasis: !!sales?.querySelector('[aria-label="Sales basis"]'), unitsBasis: !!units?.querySelector('[aria-label="Sales basis"]'), cann: !!document.querySelector('[aria-label="Cannibalization level"]') }; })()`);
+  const postInfo = await evaluate(`(() => { const t = ${tagsOf}; const bar = document.querySelector('.calc-settings'); const units = [...document.querySelectorAll('section.chart-card')].find((c) => /(Units|Pounds) vs\\. baseline$/.test(c.getAttribute('aria-label'))); const sales = [...document.querySelectorAll('section.chart-card')].find((c) => /Sales vs\\. baseline$/.test(c.getAttribute('aria-label'))); return { tags: t, barBasis: !!bar.querySelector('[aria-label="Sales basis"]'), salesBasis: !!sales?.querySelector('[aria-label="Sales basis"]'), unitsBasis: !!units?.querySelector('[aria-label="Sales basis"]'), cann: !!document.querySelector('[aria-label="Cannibalization level"]'), cannInBelow: !!document.querySelector('.table-card[aria-label="Hot Buys below baseline"] [aria-label="Cannibalization level"]') && !bar.querySelector('[aria-label="Cannibalization level"]') }; })()`);
   check(
-    'Post-Promo Trend: Sales basis only in the sales chart; units chart and table show no basis tag; no cannibalization control',
-    !postInfo.barBasis && postInfo.salesBasis && !postInfo.unitsBasis && !postInfo.cann && JSON.stringify(postInfo.tags.unitsChart) === JSON.stringify(['baseline=Baseline by promo type']) && postInfo.tags.salesChart?.length === 2 && JSON.stringify(postInfo.tags.table) === JSON.stringify(['baseline=Baseline by promo type']),
+    'Post-Promo Trend: Sales basis in the settings bar (sales chart and Hot Buys below baseline); Cannibalization level only in the Hot Buys below baseline table; units chart, summary and bulk buying tables show only the baseline tag',
+    postInfo.barBasis && !postInfo.salesBasis && !postInfo.unitsBasis && postInfo.cann && JSON.stringify(postInfo.tags.unitsChart) === JSON.stringify(['baseline=Baseline by promo type']) && postInfo.tags.salesChart?.length === 2 && JSON.stringify(postInfo.tags.table) === JSON.stringify(['baseline=Baseline by promo type']) && JSON.stringify(postInfo.tags.bulkTable) === JSON.stringify(['baseline=Baseline by promo type']) && postInfo.tags.belowTable?.length === 3 && postInfo.cannInBelow,
     JSON.stringify(postInfo),
   );
   await send('Page.navigate', { url: `${base}/?tab=shopper&bw=8` });
@@ -870,6 +870,37 @@ async function main() {
     JSON.stringify({ cmPick, rows: cmRows.length, distinct: [...new Set(cmRows)], cmKept }),
   );
 
+  // PP1: Hot Buys below baseline (Sales Lift % < 0) and possible bulk buying (units after vs. baseline, 4 / 6 / 8 weeks).
+  await send('Page.navigate', { url: `${base}/?tab=post&tm=all` });
+  await until(`!!document.querySelector('.table-card[aria-label="Possible bulk buying"] tbody tr')`, 'Post-Promo PP1 tables', 30000);
+  const pp1 = await evaluate(`(() => {
+    const below = document.querySelector('.table-card[aria-label="Hot Buys below baseline"]');
+    const bulk = document.querySelector('.table-card[aria-label="Possible bulk buying"]');
+    const heads = (c) => [...c.querySelector('table.hier').querySelectorAll('thead th')].map((t) => t.textContent.replace(/[↑↓]/g, '').trim());
+    const rows = [...below.querySelectorAll('tbody tr:not(.total-row)')].map((r) => [...r.children].map((td) => td.textContent.trim()));
+    return {
+      belowHeads: heads(below),
+      belowRows: rows,
+      belowExport: !!below.querySelector('button[title="Download as Excel (.xlsx)"]'),
+      bulkHeads: heads(bulk),
+      bulkPending: !!bulk.querySelector('.chart-title .pending-chip') && bulk.querySelector('.chart-title .pending-chip').textContent.trim() === 'Definition pending',
+      bulkWindow: [...bulk.querySelectorAll('[aria-label="Weeks after the promo"] button')].map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
+      bulkExport: !!bulk.querySelector('button[title="Download as Excel (.xlsx)"]'),
+      bulkTotal: bulk.querySelector('tbody tr.total-row')?.textContent ?? '',
+    };
+  })()`);
+  await evaluate(`[...document.querySelectorAll('.table-card[aria-label="Possible bulk buying"] [aria-label="Weeks after the promo"] button')].find((b) => b.textContent === '8 wk').click(), 1`);
+  await sleep(200);
+  const bulk8 = await evaluate(`[...document.querySelector('.table-card[aria-label="Possible bulk buying"] table.hier').querySelectorAll('thead th')].map((t) => t.textContent.replace(/[↑↓]/g, '').trim())`);
+  check(
+    'Post-Promo Trend: Hot Buys below baseline (event, dates, Sales Lift % < 0, Unit Lift %, Net Incremental GM $, sortable, Excel) and possible bulk buying (4 wk default, 6 / 8 wk, Definition pending, Excel)',
+    JSON.stringify(pp1.belowHeads) === JSON.stringify(['Price group · event', 'Dates', 'Sales Lift %', 'Unit Lift %', 'Net Incremental GM $']) &&
+      pp1.belowRows.length >= 1 && pp1.belowRows.every((r) => /^[−-]/.test(r[2])) && pp1.belowRows.some((r) => r[0].startsWith('Ruffles')) && pp1.belowExport &&
+      pp1.bulkHeads.includes('Units after vs. baseline (4 wk)') && JSON.stringify(pp1.bulkWindow) === JSON.stringify(['4 wk*', '6 wk', '8 wk']) && pp1.bulkPending && pp1.bulkExport && /%/.test(pp1.bulkTotal) &&
+      bulk8.includes('Units after vs. baseline (8 wk)'),
+    JSON.stringify({ ...pp1, bulk8 }),
+  );
+
   // SC1: Scorecard, every column sorts; grouped by category manager.
   await send('Page.navigate', { url: `${base}/?tab=scorecard&tm=all` });
   await until(`document.querySelectorAll('.scorecard-card table.hier tbody tr').length > 10`, 'Scorecard rows', 30000);
@@ -896,6 +927,8 @@ async function main() {
     ['Category manager', 'Promo Type', 'Dates', 'Category Incremental Sales $', 'Cannibalized Sales $', 'Net Incremental Sales $', 'Net Incremental GM $'].every((h) => scHeads.includes(h)) && scSorts.every((x) => x.changed) && types >= 4 && groups >= 5 && (await evaluate(`!!document.querySelector('.scorecard-card button[title="Download as Excel (.xlsx)"], .scorecard-card button[title="Export to Excel"]')`)),
     JSON.stringify({ scHeads, scSorts, types, groups }),
   );
+  const scSettings = await evaluate(`[...document.querySelectorAll('.scorecard-card .block-settings [role=group]')].map((g) => g.getAttribute('aria-label'))`);
+  check('Scorecard: its baseline, sales basis and cannibalization controls live in the table header', ['Baseline window in weeks', 'Sales basis', 'Cannibalization level'].every((l) => scSettings.some((x) => (x ?? '').startsWith(l.split(' ')[0]))), JSON.stringify(scSettings));
   await shootPage('scorecard.png');
 
   check('No console errors or exceptions', errors.length === 0, errors.slice(0, 3).join(' | '));

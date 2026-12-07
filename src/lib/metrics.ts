@@ -320,6 +320,52 @@ export function eventAgg(e: PromoEvent, ctx: EventCtx, onlyItem?: number): Agg {
   return a;
 }
 
+/**
+ * Possible bulk buying (PP1, prototype review): units of the promoted items in the N weeks after the promo vs. the
+ * baseline units for the same days. N = 4 (default), 6 or 8 weeks. Only the value: the criterion that would flag bulk
+ * buying is Definition pending, so no threshold is applied.
+ */
+export const BULK_WINDOW_WEEKS = [4, 6, 8] as const;
+export type BulkWeeks = (typeof BULK_WINDOW_WEEKS)[number];
+export const DEFAULT_BULK_WEEKS: BulkWeeks = 4;
+
+export interface AfterUnits {
+  /** 1 when the N weeks after the promo have passed (the event is measurable), else 0 and zero units. */
+  n: number;
+  units: U;
+  base: U;
+}
+
+export function afterVsBaseline(e: PromoEvent, ctx: EventCtx, weeks: BulkWeeks): AfterUnits {
+  const pg = PRICE_GROUPS[e.pg];
+  const days = weeks * 7;
+  if (e.end + days > AS_OF_DAY) return { n: 0, units: { ea: 0, lb: 0 }, base: { ea: 0, lb: 0 } };
+  const items = pg.items.filter((i) => !ctx.itemMask || ctx.itemMask[i]);
+  const f = ctx.storeShare ? ctx.storeShare[pg.dept] : 1;
+  const bw = baselineWindow(e, eventBaselineWeeks(e, ctx));
+  const b = sums(items, bw.from, bw.to);
+  const after = sums(items, e.end + 1, e.end + days);
+  return { n: 1, units: uOf(pg.uom, after.units * f), base: uOf(pg.uom, (baselineFromWindow(b.units, bw.days, days) ?? 0) * f) };
+}
+
+/** PP1 · Hot Buys whose sales during the promo stayed under their baseline: Sales Lift % below 0 (no other criterion). */
+export function hotBuysBelowBaseline(events: number[], aggOf: (e: number) => Agg, basis: Basis): number[] {
+  return events.filter((e) => {
+    if (EVENTS[e].type !== 'HB') return false;
+    const l = derive(aggOf(e), basis).salesLift;
+    return l !== null && l < 0;
+  });
+}
+
+/** Sum of several events' after-promo units; the change vs. baseline per unit of measure (null when not measurable). */
+export function afterChange(list: AfterUnits[]): { n: number; change: ByUom } {
+  const n = list.reduce((s, x) => s + x.n, 0);
+  const units = list.reduce((s, x) => uAdd(s, x.units), u0());
+  const base = list.reduce((s, x) => uAdd(s, x.base), u0());
+  const one = (k: Uom) => (n > 0 && base[k] > 0 ? postPromoDip(units[k], base[k]) : null);
+  return { n, change: { ea: one('ea'), lb: one('lb') } };
+}
+
 /** Daily series for charts: promo items' sales and units per day over [from, to], plus the baseline daily average. */
 export function dailySeries(e: PromoEvent, ctx: EventCtx, from: number, to: number, onlyItem?: number) {
   const pg = PRICE_GROUPS[e.pg];

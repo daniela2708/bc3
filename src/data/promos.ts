@@ -273,6 +273,15 @@ function push(map: Map<number, Span[]>, key: number, span: Span) {
  * Scheduling rules that keep stories readable: one event at a time per subcategory (with a week between), and the
  * category around a planted story stays free of other promos from 4 weeks before (its baseline) to a week after.
  */
+/**
+ * Stories added after the random schedule (they neither reserve weeks nor consume random numbers, so every other
+ * event stays exactly where it was). Each is kept only if it does not overlap a promo of the same price group.
+ */
+function latePlantedDrafts(): Draft[] {
+  // Hot Buy below baseline (PP1): deep discount, little response, right after the holidays, so sales stay under baseline.
+  return [{ pg: pgByName('Ruffles Potato Chips 8 oz').idx, type: 'HB', startAw: aw(2026, 1, 8), weeks: 1, depth: 0.3, adType: 'inside', lift: 0.08, cannSub: 0.04, cannOther: 0, cannBrand: 0, dip: 0.02, fundingRate: 0.4, fundingMix: { scan: 1 }, planted: 'ruffles' }];
+}
+
 function buildEvents(): PromoEvent[] {
   const planted = plantedDrafts();
   const drafts: Draft[] = [...planted];
@@ -305,6 +314,11 @@ function buildEvents(): PromoEvent[] {
         a = endAw + 1 + gapLo + Math.floor(rnd() * (gapHi - gapLo + 1));
       } else a += 1;
     }
+  }
+  for (const d of latePlantedDrafts()) {
+    const end = d.startAw + d.weeks - 1;
+    const clash = drafts.some((x) => x.pg === d.pg && d.startAw <= x.startAw + x.weeks - 1 + 2 && end + 2 >= x.startAw);
+    if (!clash) drafts.push(d);
   }
   drafts.sort((x, y) => x.startAw - y.startAw || x.pg - y.pg);
   const events = drafts.map((d, i) => finish(d, i));

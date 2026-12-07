@@ -22,11 +22,17 @@ describe('calculation settings bar (layout rule 5)', () => {
     expect(barSettings('other')).toEqual(['baseline', 'basis', 'cann']);
     expect(barSettings('history')).toEqual(['baseline', 'basis', 'cann']);
     expect(barSettings('trend')).toEqual(['baseline', 'basis', 'cann']);
-    expect(barSettings('post')).toEqual(['baseline']);
+    // PP1: Sales basis now changes the sales chart and the Hot Buys below baseline table, so it moved to the bar.
+    expect(barSettings('post')).toEqual(['baseline', 'basis']);
+    // Scorecard: every setting changes only its table, so the controls live in the table header.
+    expect(barSettings('scorecard')).toEqual([]);
+    expect(blockSettings('scorecard', 'table')).toEqual(['baseline', 'basis', 'cann']);
     expect(barSettings('shopper')).toEqual(['baseline']);
   });
-  it('a setting that changes one block lives in that block: Sales basis in the Post-Promo sales chart', () => {
-    expect(blockSettings('post', 'salesChart')).toEqual(['basis']);
+  it('a setting that changes one block lives in that block: Cannibalization level in the Hot Buys below baseline table', () => {
+    expect(blockSettings('post', 'belowTable')).toEqual(['cann']);
+    expect(blockSettings('post', 'salesChart')).toEqual([]);
+    expect(blockSettings('post', 'bulkTable')).toEqual([]);
     expect(blockSettings('post', 'unitsChart')).toEqual([]);
     expect(blockSettings('hotbuy', 'salesChart')).toEqual([]);
   });

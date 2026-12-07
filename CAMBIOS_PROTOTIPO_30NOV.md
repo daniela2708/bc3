@@ -453,7 +453,8 @@ No encontré contraseñas, tokens ni llaves en el código. La contraseña de acc
 | Detalle #7 | Hecho: el tooltip de Category Incremental GM $ nombra el pendiente #7 una sola vez | revisión final, commit 1 |
 | F2 | Hecho: filtro "Category manager" en la fila Product, en todas las vistas (incluida la Scorecard), guardado en la URL (`cm`); las listas de Category y Price Group se acotan al CM | revisión final, commit 2 |
 | PH1 | Hecho: el heat map muestra el average retail dentro de cada bloque (cuando cabe) y en el tooltip el average retail y el % de descuento promedio de las promos del mes; nota "A month can look better because of a better price, not the date. Compare months with a similar price." | revisión final, commit 3 |
-| PP1, HB5 | Aprobados; en implementación | — |
+| PP1 | Hecho: en Post-Promo Trend, tabla "Hot Buys below baseline" (Sales Lift % < 0; evento, fechas, Sales Lift %, Unit Lift %, Net Incremental GM $; ordenable y exportable) e indicador "Possible bulk buying" (unidades después de la promo vs. baseline, ventana de 4, 6 u 8 semanas, default 4, chip "Definition pending", sin umbral). Se sembró un Hot Buy de ejemplo bajo baseline (Ruffles, enero 2026) porque los datos dummy no tenían ninguno. Sales basis pasó a la barra de Calculation settings en esta vista. También se corrigió que la Scorecard no mostraba sus controles de cálculo | revisión final, commit 4 |
+| HB5 | Aprobado; en implementación | — |
 | PP2 | Fase 2, solo listado | — |
 | SI4 | Sin cambio | — |
 
@@ -466,4 +467,4 @@ No encontré contraseñas, tokens ni llaves en el código. La contraseña de acc
 5. **Baseline:** "Definition pending · likely Cognira" (#4).
 6. **Rewards:** ¿cuentan como promoción? (PH2.)
 7. **Promo fatigue:** vendrá de Cognira; falta revisar su cálculo (PH4).
-
+8. **Bulk buying:** ¿con qué criterio se marca un evento como bulk buying (umbral y ventana)? Hoy solo se muestra el valor, con ventana de 4, 6 u 8 semanas.
